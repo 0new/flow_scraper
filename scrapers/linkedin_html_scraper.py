@@ -496,14 +496,25 @@ class LinkedInHTMLScraper(BaseScraper):
                 verified=False
             ))
         
-        # Extract Twitter handles
-        twitter_handles = []
+        # Extract social profiles
+        social_profiles = []
         for handle in profile_data.get('twitter', []):
-            twitter_handles.append(self.create_twitter_result(
+            social_profiles.append(self.create_social_profile_result(
+                platform="twitter",
                 handle=handle,
                 source=self.name,
                 confidence=75.0,
                 url=f"https://twitter.com/{handle}"
+            ))
+        
+        # Extract Instagram handles
+        for handle in profile_data.get('instagram', []):
+            social_profiles.append(self.create_social_profile_result(
+                platform="instagram",
+                handle=handle,
+                source=self.name,
+                confidence=75.0,
+                url=f"https://instagram.com/{handle}"
             ))
         
         # Extract websites
@@ -511,17 +522,17 @@ class LinkedInHTMLScraper(BaseScraper):
         websites.extend(profile_data.get('contact_info', {}).get('websites', []))
         
         # Calculate overall confidence based on data completeness
-        confidence = self._calculate_confidence(profile_data, emails, twitter_handles)
+        confidence = self._calculate_confidence(profile_data, emails, social_profiles)
         
         return self.create_result(
             emails=emails,
-            twitter_handles=twitter_handles,
+            social_profiles=social_profiles,
             websites=websites,
             confidence=confidence,
             raw_data=profile_data
         )
     
-    def _calculate_confidence(self, profile_data: Dict, emails: List, twitter_handles: List) -> float:
+    def _calculate_confidence(self, profile_data: Dict, emails: List, social_profiles: List) -> float:
         """Calculate confidence score based on data completeness."""
         score = 0.0
         
@@ -544,7 +555,7 @@ class LinkedInHTMLScraper(BaseScraper):
         # Contact data
         if emails:
             score += 25
-        if twitter_handles:
+        if social_profiles:
             score += 10
         if profile_data.get('contact_info', {}).get('websites'):
             score += 5

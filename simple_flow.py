@@ -27,13 +27,13 @@ async def simple_social_discovery():
 
     print("📊 RESULTS:")
     print(f"Emails: {len(result.emails)}")
-    print(f"Twitter: {len(result.twitter_handles)}")
+    print(f"Social Profiles: {len(result.social_profiles)}")
     print(f"Websites: {len(result.websites)}")
     print(f"Confidence: {result.confidence:.1f}%")
 
     # Print details
-    for twitter in result.twitter_handles:
-        print(f"Twitter: @{twitter.handle}")
+    for profile in result.social_profiles:
+        print(f"{profile.platform}: @{profile.handle}")
 
     for email in result.emails:
         print(f"Email: {email.email}")

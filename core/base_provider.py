@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import List, Optional
 import time
-from .models import Person, EnrichmentResult, EmailResult, TwitterResult
+from .models import Person, EnrichmentResult, EmailResult, SocialProfileResult
 
 
 class BaseProvider(ABC):
@@ -69,7 +69,8 @@ class BaseProvider(ABC):
         )
     
     @staticmethod
-    def create_twitter_result(
+    def create_social_profile_result(
+        platform: str,
         handle: str,
         source: str,
         confidence: float,
@@ -77,9 +78,10 @@ class BaseProvider(ABC):
         name: str = "",
         bio: str = "",
         metadata: dict = None
-    ) -> TwitterResult:
-        """Helper to create TwitterResult"""
-        return TwitterResult(
+    ) -> SocialProfileResult:
+        """Helper to create SocialProfileResult"""
+        return SocialProfileResult(
+            platform=platform,
             handle=handle,
             source=source,
             confidence=confidence,
@@ -92,7 +94,7 @@ class BaseProvider(ABC):
     @staticmethod
     def create_result(
         emails: List[EmailResult] = None,
-        twitter_handles: List[TwitterResult] = None,
+        social_profiles: List[SocialProfileResult] = None,
         websites: List[str] = None,
         confidence: float = 0.0,
         error: str = None,
@@ -101,7 +103,7 @@ class BaseProvider(ABC):
         """Helper to create EnrichmentResult"""
         return EnrichmentResult(
             emails=emails or [],
-            twitter_handles=twitter_handles or [],
+            social_profiles=social_profiles or [],
             websites=websites or [],
             confidence=confidence,
             error=error,

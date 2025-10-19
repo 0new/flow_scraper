@@ -345,7 +345,7 @@ class Orchestrator:
                     logger.debug(
                         f"Provider {provider_name} found: "
                         f"{len(result.emails)} emails, "
-                        f"{len(result.twitter_handles)} twitter"
+                        f"{len(result.social_profiles)} social profiles"
                     )
                     
                     # Check if we've met confidence threshold
@@ -372,7 +372,7 @@ class Orchestrator:
             
             # Update stats
             self.stats['processed'] += 1
-            if aggregated.emails or aggregated.twitter_handles:
+            if aggregated.emails or aggregated.social_profiles:
                 self.stats['successful'] += 1
             
             aggregated.processing_time = time.time() - start_time
@@ -411,15 +411,16 @@ class Orchestrator:
                     aggregated.emails[aggregated.emails.index(existing)] = email
         
         # Merge twitter handles (dedup by handle)
-        existing_twitter = {t.handle: t for t in aggregated.twitter_handles}
-        for twitter in new_result.twitter_handles:
-            if twitter.handle not in existing_twitter:
-                aggregated.twitter_handles.append(twitter)
+        existing_social = {(s.platform, s.handle): s for s in aggregated.social_profiles}
+        for social in new_result.social_profiles:
+            key = (social.platform, social.handle)
+            if key not in existing_social:
+                aggregated.social_profiles.append(social)
             else:
                 # Update if higher confidence
-                existing = existing_twitter[twitter.handle]
-                if twitter.confidence > existing.confidence:
-                    aggregated.twitter_handles[aggregated.twitter_handles.index(existing)] = twitter
+                existing = existing_social[key]
+                if social.confidence > existing.confidence:
+                    aggregated.social_profiles[aggregated.social_profiles.index(existing)] = social
         
         # Merge websites
         aggregated.websites.extend([w for w in new_result.websites if w not in aggregated.websites])
@@ -428,8 +429,8 @@ class Orchestrator:
         scores = []
         if aggregated.emails:
             scores.extend([e.confidence for e in aggregated.emails])
-        if aggregated.twitter_handles:
-            scores.extend([t.confidence for t in aggregated.twitter_handles])
+        if aggregated.social_profiles:
+            scores.extend([s.confidence for s in aggregated.social_profiles])
         
         if scores:
             aggregated.total_confidence = sum(scores) / len(scores)

@@ -148,7 +148,7 @@ def process(limit: int):
                 for result in results[:3]:
                     if result:
                         emails = [e.email for e in result.emails]
-                        twitter = [t.handle for t in result.twitter_handles]
+                        twitter = [t.handle for t in result.social_profiles if t.platform == 'twitter']
                         click.echo(f"\n  {result.source}")
                         if emails:
                             click.echo(f"    Emails: {', '.join(emails)}")
@@ -473,7 +473,7 @@ def test_scraper(scraper_name: str, name: str, company: str, title: str, linkedi
             click.echo(f"\n📊 RESULTS:")
             click.echo(f"  Source: {result.source}")
             click.echo(f"  Emails Found: {len(result.emails)}")
-            click.echo(f"  Twitter Handles: {len(result.twitter_handles)}")
+            click.echo(f"  Social Profiles: {len(result.social_profiles)}")
             click.echo(f"  Websites: {len(result.websites)}")
             click.echo(f"  Overall Confidence: {result.confidence:.1f}%")
             click.echo(f"  Execution Time: {result.execution_time:.2f}s")
@@ -492,17 +492,17 @@ def test_scraper(scraper_name: str, name: str, company: str, title: str, linkedi
                         for key, value in email.metadata.items():
                             click.echo(f"     {key}: {value}")
             
-            if result.twitter_handles:
-                click.echo(f"\n🐦 TWITTER HANDLES:")
-                for i, handle in enumerate(result.twitter_handles, 1):
-                    click.echo(f"  {i}. @{handle.handle}")
-                    click.echo(f"     Confidence: {handle.confidence:.0f}% | Source: {handle.source}")
-                    if handle.url:
-                        click.echo(f"     URL: {handle.url}")
-                    if handle.name:
-                        click.echo(f"     Name: {handle.name}")
-                    if handle.bio:
-                        bio_preview = handle.bio[:100] + "..." if len(handle.bio) > 100 else handle.bio
+            if result.social_profiles:
+                click.echo(f"\n🐦 SOCIAL PROFILES:")
+                for i, profile in enumerate(result.social_profiles, 1):
+                    click.echo(f"  {i}. {profile.platform}: @{profile.handle}")
+                    click.echo(f"     Confidence: {profile.confidence:.0f}% | Source: {profile.source}")
+                    if profile.url:
+                        click.echo(f"     URL: {profile.url}")
+                    if profile.name:
+                        click.echo(f"     Name: {profile.name}")
+                    if profile.bio:
+                        bio_preview = profile.bio[:100] + "..." if len(profile.bio) > 100 else profile.bio
                         click.echo(f"     Bio: {bio_preview}")
             
             if result.websites:
@@ -526,9 +526,9 @@ def test_scraper(scraper_name: str, name: str, company: str, title: str, linkedi
                 if verified_count:
                     click.echo(f"  ✓ {verified_count} email(s) SMTP verified")
             
-            if result.twitter_handles:
-                avg_confidence = sum(t.confidence for t in result.twitter_handles) / len(result.twitter_handles)
-                click.echo(f"  Twitter Quality: {avg_confidence:.1f}% average confidence")
+            if result.social_profiles:
+                avg_confidence = sum(p.confidence for p in result.social_profiles) / len(result.social_profiles)
+                click.echo(f"  Social Profiles Quality: {avg_confidence:.1f}% average confidence")
             
             if result.is_successful():
                 click.echo(f"  ✅ Scraper found data successfully")
@@ -731,7 +731,7 @@ def compare_scrapers(name: str, company: str):
             for scraper_name, result in sorted_results:
                 click.echo(f"🔹 {scraper_name}:")
                 click.echo(f"   Confidence: {result.confidence:.1f}%")
-                click.echo(f"   Emails: {len(result.emails)} | Twitter: {len(result.twitter_handles)} | Websites: {len(result.websites)}")
+                click.echo(f"   Emails: {len(result.emails)} | Social: {len(result.social_profiles)} | Websites: {len(result.websites)}")
                 click.echo(f"   Time: {result.execution_time:.2f}s")
                 if result.error:
                     click.echo(f"   Error: {result.error}")
@@ -747,7 +747,7 @@ def compare_scrapers(name: str, company: str):
                 winner_name, winner_result = sorted_results[0]
                 click.echo(f"  {winner_name}")
                 click.echo(f"  Confidence: {winner_result.confidence:.1f}%")
-                click.echo(f"  Found: {len(winner_result.emails)} emails, {len(winner_result.twitter_handles)} twitter")
+                click.echo(f"  Found: {len(winner_result.emails)} emails, {len(winner_result.social_profiles)} social profiles")
             else:
                 click.echo(f"  No successful scrapers")
             click.echo(f"{'='*60}\n")
@@ -980,7 +980,7 @@ def test_extraction(scraper_name: str, url: str, html_file: str, name: str, comp
             # Display results
             click.echo(f"\n📊 EXTRACTION RESULTS:")
             click.echo(f"  Emails Found: {len(result.emails)}")
-            click.echo(f"  Twitter Handles: {len(result.twitter_handles)}")
+            click.echo(f"  Social Profiles: {len(result.social_profiles)}")
             click.echo(f"  Websites: {len(result.websites)}")
             click.echo(f"  Overall Confidence: {result.confidence:.1f}%")
             click.echo(f"  Execution Time: {result.execution_time:.2f}s")
@@ -996,11 +996,11 @@ def test_extraction(scraper_name: str, url: str, html_file: str, name: str, comp
                     click.echo(f"  {i}. {email.email}")
                     click.echo(f"     Confidence: {email.confidence:.0f}% | Source: {email.source} {verified} {catch_all}")
             
-            if result.twitter_handles:
-                click.echo(f"\n🐦 TWITTER HANDLES:")
-                for i, handle in enumerate(result.twitter_handles, 1):
-                    click.echo(f"  {i}. @{handle.handle}")
-                    click.echo(f"     Confidence: {handle.confidence:.0f}% | Source: {handle.source}")
+            if result.social_profiles:
+                click.echo(f"\n🐦 SOCIAL PROFILES:")
+                for i, profile in enumerate(result.social_profiles, 1):
+                    click.echo(f"  {i}. {profile.platform}: @{profile.handle}")
+                    click.echo(f"     Confidence: {profile.confidence:.0f}% | Source: {profile.source}")
             
             if result.websites:
                 click.echo(f"\n🌐 WEBSITES:")
@@ -1124,7 +1124,7 @@ def test_linkedin_profile(name: str, company: str, title: str, location: str,
                 click.echo(f"   Confidence: {enrichment_result.confidence:.1f}%")
                 click.echo(f"   Execution Time: {enrichment_result.execution_time:.2f}s")
                 click.echo(f"   Emails Found: {len(enrichment_result.emails)}")
-                click.echo(f"   Twitter Handles: {len(enrichment_result.twitter_handles)}")
+                click.echo(f"   Social Profiles: {len(enrichment_result.social_profiles)}")
                 click.echo(f"   Websites: {len(enrichment_result.websites)}")
                 
                 # Export raw data
@@ -1195,12 +1195,12 @@ def _display_enrichment_results(result):
             verified = "✓ VERIFIED" if email.verified else ""
             click.echo(f"    • {email.email} (confidence: {email.confidence:.0f}%) {verified}")
     
-    if result.twitter_handles:
-        click.echo(f"\n🐦 TWITTER HANDLES:")
-        for handle in result.twitter_handles:
-            click.echo(f"    • @{handle.handle} (confidence: {handle.confidence:.0f}%)")
-            if handle.url:
-                click.echo(f"      URL: {handle.url}")
+    if result.social_profiles:
+        click.echo(f"\n🐦 SOCIAL PROFILES:")
+        for profile in result.social_profiles:
+            click.echo(f"    • {profile.platform}: @{profile.handle} (confidence: {profile.confidence:.0f}%)")
+            if profile.url:
+                click.echo(f"      URL: {profile.url}")
     
     if result.websites:
         click.echo(f"\n🌐 WEBSITES:")
@@ -1314,15 +1314,15 @@ def scrape_linkedin_html(html_file: str, mode: str, name: str, company: str, tit
             else:
                 click.echo(f"\n📧 No emails found")
             
-            # Display Twitter handles
-            if result.twitter_handles:
-                click.echo(f"\n🐦 TWITTER HANDLES ({len(result.twitter_handles)}):")
-                for handle in result.twitter_handles:
-                    click.echo(f"    • @{handle.handle} (confidence: {handle.confidence:.0f}%)")
-                    if handle.url:
-                        click.echo(f"      URL: {handle.url}")
+            # Display social profiles
+            if result.social_profiles:
+                click.echo(f"\n🐦 SOCIAL PROFILES ({len(result.social_profiles)}):")
+                for profile in result.social_profiles:
+                    click.echo(f"    • {profile.platform}: @{profile.handle} (confidence: {profile.confidence:.0f}%)")
+                    if profile.url:
+                        click.echo(f"      URL: {profile.url}")
             else:
-                click.echo(f"\n🐦 No Twitter handles found")
+                click.echo(f"\n🐦 No social profiles found")
             
             # Display websites
             if result.websites:
@@ -1367,7 +1367,7 @@ def scrape_linkedin_html(html_file: str, mode: str, name: str, company: str, tit
                         },
                         'extraction_result': {
                             'emails': [{'email': e.email, 'confidence': e.confidence, 'source': e.source} for e in result.emails],
-                            'twitter_handles': [{'handle': t.handle, 'confidence': t.confidence, 'url': t.url} for t in result.twitter_handles],
+                            'social_profiles': [{'platform': p.platform, 'handle': p.handle, 'confidence': p.confidence, 'url': p.url} for p in result.social_profiles],
                             'websites': result.websites,
                             'confidence': result.confidence,
                             'execution_time': result.execution_time

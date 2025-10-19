@@ -127,14 +127,14 @@ async def test_scrapers(person: Person):
         try:
             if scraper.can_handle(person):
                 result = await scraper.scrape(person, {})
-                print(f"  Found: {len(result.emails)} emails, {len(result.twitter_handles)} twitter")
+                print(f"  Found: {len(result.emails)} emails, {len(result.social_profiles)} social profiles")
                 print(f"  Confidence: {result.confidence:.1f}%")
                 print(f"  Execution time: {result.execution_time:.2f}s")
                 
                 if result.emails:
                     print(f"    Sample email: {result.emails[0].email}")
-                if result.twitter_handles:
-                    print(f"    Sample twitter: @{result.twitter_handles[0].handle}")
+                if result.social_profiles:
+                    print(f"    Sample social: {result.social_profiles[0].platform}: @{result.social_profiles[0].handle}")
             else:
                 print(f"  ⚠️  Cannot handle this person")
                 
@@ -148,7 +148,7 @@ async def test_validators(person: Person):
     print("-" * 30)
     
     # Create a sample result to validate
-    from core.models import EnrichmentResult, EmailResult, TwitterResult
+    from core.models import EnrichmentResult, EmailResult, SocialProfileResult
     
     sample_result = EnrichmentResult(
         emails=[
@@ -156,15 +156,15 @@ async def test_validators(person: Person):
             EmailResult("jdoe@acme.com", "test", 70.0),
             EmailResult("invalid-email", "test", 50.0),  # Invalid syntax
         ],
-        twitter_handles=[
-            TwitterResult("johndoe", "test", 85.0),
-            TwitterResult("jdoe", "test", 75.0),
+        social_profiles=[
+            SocialProfileResult("twitter", "johndoe", "test", 85.0),
+            SocialProfileResult("twitter", "jdoe", "test", 75.0),
         ],
         websites=["https://acme.com", "https://acme.com/about"],  # Duplicate
         confidence=75.0
     )
     
-    print(f"Original result: {len(sample_result.emails)} emails, {len(sample_result.twitter_handles)} twitter")
+    print(f"Original result: {len(sample_result.emails)} emails, {len(sample_result.social_profiles)} social profiles")
     
     for validator_name in registry.list_validators():
         validator = registry.get_validator(validator_name)
@@ -173,14 +173,14 @@ async def test_validators(person: Person):
         try:
             if validator.can_validate(sample_result):
                 validated_result = await validator.validate(sample_result)
-                print(f"  After validation: {len(validated_result.emails)} emails, {len(validated_result.twitter_handles)} twitter")
+                print(f"  After validation: {len(validated_result.emails)} emails, {len(validated_result.social_profiles)} social profiles")
                 print(f"  Confidence: {validated_result.confidence:.1f}%")
                 
                 # Show what was filtered/changed
                 if len(validated_result.emails) != len(sample_result.emails):
                     print(f"    Emails filtered: {len(sample_result.emails) - len(validated_result.emails)}")
-                if len(validated_result.twitter_handles) != len(sample_result.twitter_handles):
-                    print(f"    Twitter filtered: {len(sample_result.twitter_handles) - len(validated_result.twitter_handles)}")
+                if len(validated_result.social_profiles) != len(sample_result.social_profiles):
+                    print(f"    Social profiles filtered: {len(sample_result.social_profiles) - len(validated_result.social_profiles)}")
             else:
                 print(f"  ⚠️  Cannot validate this result")
                 
@@ -207,7 +207,7 @@ async def test_flow_orchestration(person: Person):
         print(f"\nFlow result:")
         print(f"  Source: {result.source}")
         print(f"  Emails: {len(result.emails)}")
-        print(f"  Twitter: {len(result.twitter_handles)}")
+        print(f"  Social Profiles: {len(result.social_profiles)}")
         print(f"  Websites: {len(result.websites)}")
         print(f"  Confidence: {result.confidence:.1f}%")
         print(f"  Execution time: {result.execution_time:.2f}s")
@@ -260,7 +260,7 @@ async def test_manual_short_circuiting(person: Person):
         print(f"\n🏆 Best result: {best_result.source}")
         print(f"   Confidence: {best_result.confidence:.1f}%")
         print(f"   Emails: {len(best_result.emails)}")
-        print(f"   Twitter: {len(best_result.twitter_handles)}")
+        print(f"   Social Profiles: {len(best_result.social_profiles)}")
     else:
         print(f"\n❌ No successful results found")
 

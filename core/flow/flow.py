@@ -227,7 +227,7 @@ class Flow:
                 result = await self._execute_scrape(person, context)
                 logger.debug(
                     f"Flow '{self.name}' scraped: "
-                    f"{len(result.emails)} emails, {len(result.twitter_handles)} twitter"
+                    f"{len(result.emails)} emails, {len(result.social_profiles)} social profiles"
                 )
                 
                 # Check confidence threshold for short-circuiting
@@ -306,7 +306,7 @@ class Flow:
                 
                 # Merge results
                 result = self._merge_results(result, scraper_result)
-                logger.debug(f"Scraper '{scraper_name}' found: {len(scraper_result.emails)} emails, {len(scraper_result.twitter_handles)} twitter")
+                logger.debug(f"Scraper '{scraper_name}' found: {len(scraper_result.emails)} emails, {len(scraper_result.social_profiles)} social profiles")
                 
             except Exception as e:
                 logger.error(f"Error in scraper '{scraper_name}': {e}")
@@ -375,9 +375,9 @@ class Flow:
                 e for e in result.emails
                 if e.confidence >= self._min_confidence * 100
             ]
-            result.twitter_handles = [
-                t for t in result.twitter_handles
-                if t.confidence >= self._min_confidence * 100
+            result.social_profiles = [
+                s for s in result.social_profiles
+                if s.confidence >= self._min_confidence * 100
             ]
         
         return result
@@ -395,16 +395,17 @@ class Flow:
                 if email.confidence > existing.confidence:
                     result1.emails[result1.emails.index(existing)] = email
         
-        # Merge twitter handles (dedup by handle)
-        existing_twitter = {t.handle: t for t in result1.twitter_handles}
-        for twitter in result2.twitter_handles:
-            if twitter.handle not in existing_twitter:
-                result1.twitter_handles.append(twitter)
+        # Merge social profiles (dedup by platform and handle)
+        existing_social = {(s.platform, s.handle): s for s in result1.social_profiles}
+        for social in result2.social_profiles:
+            key = (social.platform, social.handle)
+            if key not in existing_social:
+                result1.social_profiles.append(social)
             else:
                 # Update if higher confidence
-                existing = existing_twitter[twitter.handle]
-                if twitter.confidence > existing.confidence:
-                    result1.twitter_handles[result1.twitter_handles.index(existing)] = twitter
+                existing = existing_social[key]
+                if social.confidence > existing.confidence:
+                    result1.social_profiles[result1.social_profiles.index(existing)] = social
         
         # Merge websites
         result1.websites.extend([w for w in result2.websites if w not in result1.websites])
@@ -413,8 +414,8 @@ class Flow:
         all_confidences = []
         if result1.emails:
             all_confidences.extend([e.confidence for e in result1.emails])
-        if result1.twitter_handles:
-            all_confidences.extend([t.confidence for t in result1.twitter_handles])
+        if result1.social_profiles:
+            all_confidences.extend([s.confidence for s in result1.social_profiles])
         
         if all_confidences:
             result1.confidence = sum(all_confidences) / len(all_confidences)

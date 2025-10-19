@@ -23,7 +23,7 @@ class Person:
     
     # Enriched fields
     emails: List[str] = field(default_factory=list)
-    twitter_handles: List[str] = field(default_factory=list)
+    social_profiles: List[str] = field(default_factory=list)  # Keep as strings for backward compatibility
     websites: List[str] = field(default_factory=list)
     
     # Metadata
@@ -48,14 +48,15 @@ class EmailResult:
 
 
 @dataclass
-class TwitterResult:
-    """Single Twitter handle discovery result"""
-    handle: str
-    source: str
-    confidence: float
-    url: str = ""
-    name: str = ""
-    bio: str = ""
+class SocialProfileResult:
+    """A generic result for a single social media profile discovery."""
+    platform: str      # e.g., "twitter", "instagram", "linkedin", "github"
+    handle: str        # The username or handle
+    source: str        # Which component found it
+    confidence: float  # 0-100
+    url: str = ""      # The full URL to the profile
+    name: str = ""     # Display name (optional)
+    bio: str = ""      # Bio/description (optional)
     metadata: Dict[str, Any] = field(default_factory=dict)
 
 
@@ -63,7 +64,7 @@ class TwitterResult:
 class EnrichmentResult:
     """Result from a single provider's scraping"""
     emails: List[EmailResult] = field(default_factory=list)
-    twitter_handles: List[TwitterResult] = field(default_factory=list)
+    social_profiles: List[SocialProfileResult] = field(default_factory=list)
     websites: List[str] = field(default_factory=list)
     
     # Metadata
@@ -75,7 +76,7 @@ class EnrichmentResult:
     
     def is_successful(self) -> bool:
         """Check if enrichment found any data"""
-        return bool(self.emails or self.twitter_handles or self.websites)
+        return bool(self.emails or self.social_profiles or self.websites)
     
     def get_best_email(self) -> Optional[EmailResult]:
         """Get highest confidence email"""
@@ -83,11 +84,18 @@ class EnrichmentResult:
             return None
         return max(self.emails, key=lambda x: x.confidence)
     
-    def get_best_twitter(self) -> Optional[TwitterResult]:
-        """Get highest confidence Twitter handle"""
-        if not self.twitter_handles:
+    def get_best_social_profile(self, platform: str = None) -> Optional[SocialProfileResult]:
+        """Get highest confidence social profile, optionally filtered by platform"""
+        if not self.social_profiles:
             return None
-        return max(self.twitter_handles, key=lambda x: x.confidence)
+        
+        if platform:
+            platform_profiles = [p for p in self.social_profiles if p.platform.lower() == platform.lower()]
+            if not platform_profiles:
+                return None
+            return max(platform_profiles, key=lambda x: x.confidence)
+        
+        return max(self.social_profiles, key=lambda x: x.confidence)
 
 
 @dataclass
@@ -95,7 +103,7 @@ class AggregatedResult:
     """Final aggregated result for a person across all providers"""
     person: Person
     emails: List[EmailResult] = field(default_factory=list)
-    twitter_handles: List[TwitterResult] = field(default_factory=list)
+    social_profiles: List[SocialProfileResult] = field(default_factory=list)
     websites: List[str] = field(default_factory=list)
     
     # Tracking
@@ -109,16 +117,23 @@ class AggregatedResult:
             return None
         return max(self.emails, key=lambda x: x.confidence)
     
-    def get_best_twitter(self) -> Optional[TwitterResult]:
-        """Get highest confidence Twitter handle across all providers"""
-        if not self.twitter_handles:
+    def get_best_social_profile(self, platform: str = None) -> Optional[SocialProfileResult]:
+        """Get highest confidence social profile across all providers, optionally filtered by platform"""
+        if not self.social_profiles:
             return None
-        return max(self.twitter_handles, key=lambda x: x.confidence)
+        
+        if platform:
+            platform_profiles = [p for p in self.social_profiles if p.platform.lower() == platform.lower()]
+            if not platform_profiles:
+                return None
+            return max(platform_profiles, key=lambda x: x.confidence)
+        
+        return max(self.social_profiles, key=lambda x: x.confidence)
     
     def to_csv_row(self) -> Dict[str, Any]:
         """Convert to CSV row format"""
         best_email = self.get_best_email()
-        best_twitter = self.get_best_twitter()
+        best_twitter = self.get_best_social_profile("twitter")
         
         return {
             'linkedin_url': self.person.linkedin_url,
@@ -199,8 +214,9 @@ class LinkedInProfile:
     linkedin_url: Optional[str] = None
     
     # Social media
-    twitter_handles: List[str] = field(default_factory=list)
-    instagram_handles: List[str] = field(default_factory=list)
+    social_profiles: List[str] = field(default_factory=list)  # Keep as strings for backward compatibility
+    twitter_handles: List[str] = field(default_factory=list)  # Deprecated, use social_profiles
+    instagram_handles: List[str] = field(default_factory=list)  # Deprecated, use social_profiles
     
     # Helper methods
     def get_current_company(self) -> Optional[str]:
@@ -346,6 +362,7 @@ class LinkedInProfile:
             'phone': self.phone,
             'websites': self.websites,
             'linkedin_url': self.linkedin_url,
+            'social_profiles': self.social_profiles,
             'twitter_handles': self.twitter_handles,
             'instagram_handles': self.instagram_handles
         }
@@ -406,6 +423,7 @@ class LinkedInProfile:
             phone=data.get('phone'),
             websites=data.get('websites', []),
             linkedin_url=data.get('linkedin_url'),
+            social_profiles=data.get('social_profiles', []),
             twitter_handles=data.get('twitter_handles', []),
             instagram_handles=data.get('instagram_handles', [])
         )

@@ -3,7 +3,7 @@ import json
 from typing import List, Optional, Dict, Any
 from pathlib import Path
 import aiosqlite
-from core.models import Person, ProcessingStatus, AggregatedResult, EmailResult, TwitterResult
+from core.models import Person, ProcessingStatus, AggregatedResult, EmailResult, SocialProfileResult
 
 
 class Database:
@@ -36,7 +36,7 @@ class Database:
                     person_id TEXT NOT NULL,
                     provider_name TEXT NOT NULL,
                     emails TEXT,
-                    twitter_handles TEXT,
+                    social_profiles TEXT,
                     websites TEXT,
                     confidence FLOAT,
                     execution_time FLOAT,
@@ -62,9 +62,10 @@ class Database:
             ''')
             
             await db.execute('''
-                CREATE TABLE IF NOT EXISTS enriched_twitter (
+                CREATE TABLE IF NOT EXISTS enriched_social_profiles (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     person_id TEXT NOT NULL,
+                    platform TEXT NOT NULL,
                     handle TEXT NOT NULL,
                     source TEXT,
                     confidence FLOAT,
@@ -152,23 +153,24 @@ class Database:
                 } for e in result.emails
             ])
             
-            twitter_json = json.dumps([
+            social_profiles_json = json.dumps([
                 {
-                    'handle': t.handle,
-                    'confidence': t.confidence,
-                    'url': t.url
-                } for t in result.twitter_handles
+                    'platform': s.platform,
+                    'handle': s.handle,
+                    'confidence': s.confidence,
+                    'url': s.url
+                } for s in result.social_profiles
             ])
             
             websites_json = json.dumps(result.websites)
             
             await db.execute('''
                 INSERT INTO enrichment_log
-                (person_id, provider_name, emails, twitter_handles, websites,
+                (person_id, provider_name, emails, social_profiles, websites,
                  confidence, execution_time, error, raw_data)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ''', (
-                person_id, provider_name, emails_json, twitter_json, websites_json,
+                person_id, provider_name, emails_json, social_profiles_json, websites_json,
                 result.confidence, result.execution_time, result.error,
                 json.dumps(result.raw_data)
             ))
@@ -191,15 +193,15 @@ class Database:
                     email.verified, email.is_catch_all, json.dumps(email.metadata)
                 ))
             
-            # Save twitter handles
-            for twitter in result.twitter_handles:
+            # Save social profiles
+            for social in result.social_profiles:
                 await db.execute('''
-                    INSERT INTO enriched_twitter
-                    (person_id, handle, source, confidence, url, name, bio, metadata)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO enriched_social_profiles
+                    (person_id, platform, handle, source, confidence, url, name, bio, metadata)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ''', (
-                    person_id, twitter.handle, twitter.source, twitter.confidence,
-                    twitter.url, twitter.name, twitter.bio, json.dumps(twitter.metadata)
+                    person_id, social.platform, social.handle, social.source, social.confidence,
+                    social.url, social.name, social.bio, json.dumps(social.metadata)
                 ))
             
             await db.commit()
@@ -216,7 +218,7 @@ class Database:
                 WHERE EXISTS (
                     SELECT 1 FROM enriched_emails e WHERE e.person_id = p.id
                 ) OR EXISTS (
-                    SELECT 1 FROM enriched_twitter t WHERE t.person_id = p.id
+                    SELECT 1 FROM enriched_social_profiles s WHERE s.person_id = p.id
                 )
             ''')
             
@@ -251,15 +253,16 @@ class Database:
                     ) for row in email_rows
                 ]
                 
-                # Get twitter handles
+                # Get social profiles
                 cursor = await db.execute(
-                    'SELECT handle, source, confidence, url, name, bio, metadata '
-                    'FROM enriched_twitter WHERE person_id = ?',
+                    'SELECT platform, handle, source, confidence, url, name, bio, metadata '
+                    'FROM enriched_social_profiles WHERE person_id = ?',
                     (person_id,)
                 )
-                twitter_rows = await cursor.fetchall()
-                twitter_handles = [
-                    TwitterResult(
+                social_rows = await cursor.fetchall()
+                social_profiles = [
+                    SocialProfileResult(
+                        platform=row['platform'],
                         handle=row['handle'],
                         source=row['source'],
                         confidence=row['confidence'],
@@ -267,13 +270,13 @@ class Database:
                         name=row['name'],
                         bio=row['bio'],
                         metadata=json.loads(row['metadata'] or '{}')
-                    ) for row in twitter_rows
+                    ) for row in social_rows
                 ]
                 
                 result = AggregatedResult(
                     person=person,
                     emails=emails,
-                    twitter_handles=twitter_handles
+                    social_profiles=social_profiles
                 )
                 results.append(result)
             
@@ -284,6 +287,6 @@ class Database:
         async with aiosqlite.connect(str(self.db_path)) as db:
             await db.execute('DELETE FROM enrichment_log')
             await db.execute('DELETE FROM enriched_emails')
-            await db.execute('DELETE FROM enriched_twitter')
+            await db.execute('DELETE FROM enriched_social_profiles')
             await db.execute('DELETE FROM persons')
             await db.commit()

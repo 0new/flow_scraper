@@ -111,7 +111,7 @@ class ApifyActorScraper(BaseScraper):
         Override in subclasses to customize parsing logic.
         """
         emails = []
-        twitter_handles = []
+        social_profiles = []
         websites = []
         
         for item in result_data.get("items", []):
@@ -127,19 +127,20 @@ class ApifyActorScraper(BaseScraper):
                     )
                     emails.append(email)
             
-            # Parse Twitter handles
-            if "twitter_handles" in item:
-                for twitter_data in item["twitter_handles"]:
-                    twitter = self.create_twitter_result(
-                        handle=twitter_data.get("handle", ""),
+            # Parse social profiles
+            if "social_profiles" in item:
+                for social_data in item["social_profiles"]:
+                    social_profile = self.create_social_profile_result(
+                        platform=social_data.get("platform", ""),
+                        handle=social_data.get("handle", ""),
                         source=f"apify:{self.actor_id}",
-                        confidence=twitter_data.get("confidence", 50.0),
-                        url=twitter_data.get("url", ""),
-                        name=twitter_data.get("name", ""),
-                        bio=twitter_data.get("bio", ""),
-                        metadata=twitter_data.get("metadata", {})
+                        confidence=social_data.get("confidence", 50.0),
+                        url=social_data.get("url", ""),
+                        name=social_data.get("name", ""),
+                        bio=social_data.get("bio", ""),
+                        metadata=social_data.get("metadata", {})
                     )
-                    twitter_handles.append(twitter)
+                    social_profiles.append(social_profile)
             
             # Parse websites
             if "websites" in item:
@@ -149,14 +150,14 @@ class ApifyActorScraper(BaseScraper):
         all_confidences = []
         if emails:
             all_confidences.extend([e.confidence for e in emails])
-        if twitter_handles:
-            all_confidences.extend([t.confidence for t in twitter_handles])
+        if social_profiles:
+            all_confidences.extend([s.confidence for s in social_profiles])
         
         confidence = sum(all_confidences) / len(all_confidences) if all_confidences else 0
         
         return self.create_result(
             emails=emails,
-            twitter_handles=twitter_handles,
+            social_profiles=social_profiles,
             websites=websites,
             confidence=confidence,
             raw_data=result_data

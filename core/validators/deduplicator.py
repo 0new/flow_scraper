@@ -7,7 +7,7 @@ and other results, merging metadata when appropriate.
 
 from typing import List, Dict, Any, Set
 from .base import BaseValidator
-from ..models import EnrichmentResult, EmailResult, TwitterResult
+from ..models import EnrichmentResult, EmailResult, SocialProfileResult
 
 
 class DeduplicatorValidator(BaseValidator):
@@ -36,19 +36,19 @@ class DeduplicatorValidator(BaseValidator):
         # Deduplicate emails
         result.emails = self._deduplicate_emails(result.emails)
         
-        # Deduplicate Twitter handles
-        result.twitter_handles = self._deduplicate_twitter_handles(result.twitter_handles)
+        # Deduplicate social profiles
+        result.social_profiles = self._deduplicate_social_profiles(result.social_profiles)
         
         # Deduplicate websites
         result.websites = self._deduplicate_websites(result.websites)
         
         # Update overall confidence
-        if result.emails or result.twitter_handles:
+        if result.emails or result.social_profiles:
             all_confidences = []
             if result.emails:
                 all_confidences.extend([email.confidence for email in result.emails])
-            if result.twitter_handles:
-                all_confidences.extend([twitter.confidence for twitter in result.twitter_handles])
+            if result.social_profiles:
+                all_confidences.extend([social.confidence for social in result.social_profiles])
             
             if all_confidences:
                 result.confidence = sum(all_confidences) / len(all_confidences)
@@ -56,7 +56,7 @@ class DeduplicatorValidator(BaseValidator):
         # Add metadata about deduplication
         result.raw_data['deduplication'] = {
             'emails_deduplicated': len(result.emails),
-            'twitter_deduplicated': len(result.twitter_handles),
+            'social_profiles_deduplicated': len(result.social_profiles),
             'websites_deduplicated': len(result.websites)
         }
         
@@ -87,28 +87,28 @@ class DeduplicatorValidator(BaseValidator):
         
         return deduplicated
     
-    def _deduplicate_twitter_handles(self, twitter_handles: List[TwitterResult]) -> List[TwitterResult]:
-        """Remove duplicate Twitter handles, keeping the best version of each"""
-        if not twitter_handles:
+    def _deduplicate_social_profiles(self, social_profiles: List[SocialProfileResult]) -> List[SocialProfileResult]:
+        """Remove duplicate social profiles, keeping the best version of each"""
+        if not social_profiles:
             return []
         
-        # Group by handle (case-insensitive)
-        handle_groups = {}
-        for handle in twitter_handles:
-            key = handle.handle.lower()
-            if key not in handle_groups:
-                handle_groups[key] = []
-            handle_groups[key].append(handle)
+        # Group by platform and handle (case-insensitive)
+        profile_groups = {}
+        for profile in social_profiles:
+            key = (profile.platform.lower(), profile.handle.lower())
+            if key not in profile_groups:
+                profile_groups[key] = []
+            profile_groups[key].append(profile)
         
-        # Keep the best version of each handle
+        # Keep the best version of each profile
         deduplicated = []
-        for handle_group in handle_groups.values():
-            if len(handle_group) == 1:
-                deduplicated.append(handle_group[0])
+        for profile_group in profile_groups.values():
+            if len(profile_group) == 1:
+                deduplicated.append(profile_group[0])
             else:
                 # Merge multiple versions
-                merged_handle = self._merge_twitter_handles(handle_group)
-                deduplicated.append(merged_handle)
+                merged_profile = self._merge_social_profiles(profile_group)
+                deduplicated.append(merged_profile)
         
         return deduplicated
     
@@ -165,25 +165,25 @@ class DeduplicatorValidator(BaseValidator):
         
         return best_email
     
-    def _merge_twitter_handles(self, handle_group: List[TwitterResult]) -> TwitterResult:
-        """Merge multiple Twitter handle results into one"""
-        if not handle_group:
+    def _merge_social_profiles(self, profile_group: List[SocialProfileResult]) -> SocialProfileResult:
+        """Merge multiple social profile results into one"""
+        if not profile_group:
             return None
         
-        if len(handle_group) == 1:
-            return handle_group[0]
+        if len(profile_group) == 1:
+            return profile_group[0]
         
-        # Find the best handle (highest confidence)
-        best_handle = max(handle_group, key=lambda x: x.confidence)
+        # Find the best profile (highest confidence)
+        best_profile = max(profile_group, key=lambda x: x.confidence)
         
         # Merge metadata if enabled
         if self.merge_metadata:
             merged_metadata = {}
             sources = set()
             
-            for handle in handle_group:
-                sources.add(handle.source)
-                for key, value in handle.metadata.items():
+            for profile in profile_group:
+                sources.add(profile.source)
+                for key, value in profile.metadata.items():
                     if key not in merged_metadata:
                         merged_metadata[key] = value
                     elif isinstance(value, list) and isinstance(merged_metadata[key], list):
@@ -195,11 +195,11 @@ class DeduplicatorValidator(BaseValidator):
             
             # Add deduplication info
             merged_metadata['merged_from'] = list(sources)
-            merged_metadata['duplicate_count'] = len(handle_group)
+            merged_metadata['duplicate_count'] = len(profile_group)
             
-            best_handle.metadata = merged_metadata
+            best_profile.metadata = merged_metadata
         
-        return best_handle
+        return best_profile
     
     def _normalize_url(self, url: str) -> str:
         """Normalize URL for comparison"""
@@ -225,4 +225,4 @@ class DeduplicatorValidator(BaseValidator):
     
     def can_validate(self, result: EnrichmentResult) -> bool:
         """Only validate if there are results to deduplicate"""
-        return bool(result.emails or result.twitter_handles or result.websites)
+        return bool(result.emails or result.social_profiles or result.websites)

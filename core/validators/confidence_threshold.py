@@ -7,7 +7,7 @@ helping to ensure only high-quality data is kept.
 
 from typing import List, Dict, Any
 from .base import BaseValidator
-from ..models import EnrichmentResult, EmailResult, TwitterResult
+from ..models import EnrichmentResult, EmailResult, SocialProfileResult
 
 
 class ConfidenceThresholdValidator(BaseValidator):
@@ -39,20 +39,20 @@ class ConfidenceThresholdValidator(BaseValidator):
             if email.confidence >= self.min_confidence
         ]
         
-        # Filter Twitter handles
-        original_twitter_count = len(result.twitter_handles)
-        result.twitter_handles = [
-            twitter for twitter in result.twitter_handles
-            if twitter.confidence >= self.min_confidence
+        # Filter social profiles
+        original_social_count = len(result.social_profiles)
+        result.social_profiles = [
+            social for social in result.social_profiles
+            if social.confidence >= self.min_confidence
         ]
         
         # Update overall confidence if we have results
-        if result.emails or result.twitter_handles:
+        if result.emails or result.social_profiles:
             all_confidences = []
             if result.emails:
                 all_confidences.extend([email.confidence for email in result.emails])
-            if result.twitter_handles:
-                all_confidences.extend([twitter.confidence for twitter in result.twitter_handles])
+            if result.social_profiles:
+                all_confidences.extend([social.confidence for social in result.social_profiles])
             
             if all_confidences:
                 result.confidence = sum(all_confidences) / len(all_confidences)
@@ -61,13 +61,13 @@ class ConfidenceThresholdValidator(BaseValidator):
         result.raw_data['confidence_filtering'] = {
             'min_confidence': self.min_confidence,
             'emails_filtered': original_email_count - len(result.emails),
-            'twitter_filtered': original_twitter_count - len(result.twitter_handles),
+            'social_profiles_filtered': original_social_count - len(result.social_profiles),
             'emails_kept': len(result.emails),
-            'twitter_kept': len(result.twitter_handles)
+            'social_profiles_kept': len(result.social_profiles)
         }
         
         return result
     
     def can_validate(self, result: EnrichmentResult) -> bool:
         """Only validate if there are results to filter"""
-        return bool(result.emails or result.twitter_handles)
+        return bool(result.emails or result.social_profiles)

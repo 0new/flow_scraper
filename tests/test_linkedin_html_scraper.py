@@ -229,7 +229,7 @@ class TestLinkedInHTMLScraper:
             assert result.source == "linkedin_html"
             assert result.error is None
             assert len(result.emails) > 0
-            assert len(result.twitter_handles) > 0
+            assert len(result.social_profiles) > 0
             assert result.raw_data is not None
 
     @pytest.mark.asyncio
@@ -293,7 +293,7 @@ class TestLinkedInHTMLScraper:
         assert isinstance(result, EnrichmentResult)
         assert result.error == "No HTML content provided in context"
         assert len(result.emails) == 0
-        assert len(result.twitter_handles) == 0
+        assert len(result.social_profiles) == 0
 
     @pytest.mark.asyncio
     async def test_scrape_file_not_found(self, scraper, sample_person):

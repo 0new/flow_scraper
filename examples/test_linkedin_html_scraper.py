@@ -19,7 +19,7 @@ Manual Test Commands:
             'html_file': '/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html'
         })
         print(f'Emails: {len(result.emails)}')
-        print(f'Twitter: {len(result.twitter_handles)}')
+        print(f'Social Profiles: {len(result.social_profiles)}')
         print(f'Confidence: {result.confidence}')
         print(f'Raw data keys: {list(result.raw_data.keys())}')
     
@@ -82,7 +82,7 @@ async def test_standalone_scraper():
         print(f"  Execution Time: {result.execution_time:.2f}s")
         print(f"  Overall Confidence: {result.confidence:.1f}%")
         print(f"  Emails Found: {len(result.emails)}")
-        print(f"  Twitter Handles: {len(result.twitter_handles)}")
+        print(f"  Social Profiles: {len(result.social_profiles)}")
         print(f"  Websites: {len(result.websites)}")
         
         if result.error:
@@ -97,15 +97,15 @@ async def test_standalone_scraper():
         else:
             print(f"\n📧 No emails found")
         
-        # Display Twitter handles
-        if result.twitter_handles:
-            print(f"\n🐦 TWITTER HANDLES:")
-            for i, handle in enumerate(result.twitter_handles, 1):
-                print(f"  {i}. @{handle.handle} (confidence: {handle.confidence:.0f}%)")
-                if handle.url:
-                    print(f"     URL: {handle.url}")
+        # Display social profiles
+        if result.social_profiles:
+            print(f"\n🐦 SOCIAL PROFILES:")
+            for i, profile in enumerate(result.social_profiles, 1):
+                print(f"  {i}. {profile.platform}: @{profile.handle} (confidence: {profile.confidence:.0f}%)")
+                if profile.url:
+                    print(f"     URL: {profile.url}")
         else:
-            print(f"\n🐦 No Twitter handles found")
+            print(f"\n🐦 No social profiles found")
         
         # Display websites
         if result.websites:
@@ -209,7 +209,7 @@ async def test_flow_with_scraper():
         print(f"  Execution Time: {result.execution_time:.2f}s")
         print(f"  Overall Confidence: {result.confidence:.1f}%")
         print(f"  Emails Found: {len(result.emails)}")
-        print(f"  Twitter Handles: {len(result.twitter_handles)}")
+        print(f"  Social Profiles: {len(result.social_profiles)}")
         print(f"  Websites: {len(result.websites)}")
         print(f"  Source: {result.source}")
         
@@ -223,10 +223,10 @@ async def test_flow_with_scraper():
             for i, email in enumerate(result.emails, 1):
                 print(f"  {i}. {email.email} (confidence: {email.confidence:.0f}%)")
         
-        if result.twitter_handles:
-            print(f"\n🐦 TWITTER HANDLES:")
-            for i, handle in enumerate(result.twitter_handles, 1):
-                print(f"  {i}. @{handle.handle} (confidence: {handle.confidence:.0f}%)")
+        if result.social_profiles:
+            print(f"\n🐦 SOCIAL PROFILES:")
+            for i, profile in enumerate(result.social_profiles, 1):
+                print(f"  {i}. {profile.platform}: @{profile.handle} (confidence: {profile.confidence:.0f}%)")
         
         if result.websites:
             print(f"\n🌐 WEBSITES:")
@@ -319,7 +319,7 @@ async def test_flow_with_validators():
         print(f"  Execution Time: {result.execution_time:.2f}s")
         print(f"  Overall Confidence: {result.confidence:.1f}%")
         print(f"  Emails Found: {len(result.emails)}")
-        print(f"  Twitter Handles: {len(result.twitter_handles)}")
+        print(f"  Social Profiles: {len(result.social_profiles)}")
         print(f"  Websites: {len(result.websites)}")
         print(f"  Source: {result.source}")
         

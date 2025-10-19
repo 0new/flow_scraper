@@ -7,7 +7,7 @@ without running the full orchestrator.
 
 import asyncio
 from typing import Dict, List, Optional, Any
-from core.models import Person, EnrichmentResult, EmailResult, TwitterResult
+from core.models import Person, EnrichmentResult, EmailResult, SocialProfileResult
 
 
 class TestPerson:
@@ -166,17 +166,19 @@ class TestResultBuilder:
         )
     
     @staticmethod
-    def create_twitter(
+    def create_social_profile(
+        platform: str = "twitter",
         handle: str = "testuser",
         confidence: float = 75.0,
         source: str = "test"
-    ) -> TwitterResult:
-        """Create a test Twitter result"""
-        return TwitterResult(
+    ) -> SocialProfileResult:
+        """Create a test social profile result"""
+        return SocialProfileResult(
+            platform=platform,
             handle=handle,
             source=source,
             confidence=confidence,
-            url=f"https://twitter.com/{handle}",
+            url=f"https://{platform}.com/{handle}",
             name="Test User",
             bio="Test bio",
             metadata={}
@@ -221,7 +223,7 @@ def run_scraper_test(scraper, person: Person = None, verbose: bool = True) -> En
         if verbose:
             print(f"\n📊 RESULTS:")
             print(f"  Emails Found: {len(result.emails)}")
-            print(f"  Twitter Found: {len(result.twitter_handles)}")
+            print(f"  Social Profiles Found: {len(result.social_profiles)}")
             print(f"  Websites Found: {len(result.websites)}")
             print(f"  Confidence: {result.confidence:.1f}%")
             print(f"  Execution Time: {result.execution_time:.2f}s")
@@ -236,13 +238,13 @@ def run_scraper_test(scraper, person: Person = None, verbose: bool = True) -> En
                     if email.is_catch_all:
                         print(f"      ⚠️  Catch-all domain detected")
             
-            if result.twitter_handles:
-                print(f"\n🐦 TWITTER:")
-                for handle in result.twitter_handles:
-                    print(f"  @{handle.handle}")
-                    print(f"      Confidence: {handle.confidence:.0f}% | Source: {handle.source}")
-                    if handle.bio:
-                        print(f"      Bio: {handle.bio[:80]}...")
+            if result.social_profiles:
+                print(f"\n🐦 SOCIAL PROFILES:")
+                for profile in result.social_profiles:
+                    print(f"  @{profile.handle} ({profile.platform})")
+                    print(f"      Confidence: {profile.confidence:.0f}% | Source: {profile.source}")
+                    if profile.bio:
+                        print(f"      Bio: {profile.bio[:80]}...")
             
             if result.websites:
                 print(f"\n🌐 WEBSITES:")
@@ -279,7 +281,7 @@ async def run_scraper_test_async(scraper, person: Person = None, verbose: bool =
     result = await scraper.scrape(test_person)
     
     if verbose:
-        print(f"\n📊 Results: {len(result.emails)} emails, {len(result.twitter_handles)} twitter")
+        print(f"\n📊 Results: {len(result.emails)} emails, {len(result.social_profiles)} social profiles")
         print(f"Confidence: {result.confidence:.1f}% | Time: {result.execution_time:.2f}s")
     
     return result
@@ -320,7 +322,7 @@ def compare_scrapers(scrapers: List[Any], person: Person = None) -> Dict[str, En
             print(f"\nTesting: {scraper.name}...")
             result = await scraper.scrape(test_person)
             results[scraper.name] = result
-            print(f"  Emails: {len(result.emails)} | Twitter: {len(result.twitter_handles)} | "
+            print(f"  Emails: {len(result.emails)} | Social Profiles: {len(result.social_profiles)} | "
                   f"Confidence: {result.confidence:.1f}% | Time: {result.execution_time:.2f}s")
         
         print(f"\n{'='*60}")
@@ -338,7 +340,7 @@ def compare_scrapers(scrapers: List[Any], person: Person = None) -> Dict[str, En
             print(f"\n{name}:")
             print(f"  Confidence: {result.confidence:.1f}%")
             print(f"  Emails: {len(result.emails)}")
-            print(f"  Twitter: {len(result.twitter_handles)}")
+            print(f"  Social Profiles: {len(result.social_profiles)}")
             print(f"  Time: {result.execution_time:.2f}s")
             print(f"  Error: {result.error or 'None'}")
         

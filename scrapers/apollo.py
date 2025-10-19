@@ -84,7 +84,7 @@ class ApolloScraper(BaseScraper):
         - Company information extraction
         """
         emails = []
-        twitter_handles = []
+        social_profiles = []
         websites = []
         
         # This is a stub - actual implementation would parse Apollo data
@@ -102,14 +102,27 @@ class ApolloScraper(BaseScraper):
             
             # Extract social media profiles
             if "twitter_url" in result:
-                twitter = self.create_twitter_result(
+                social_profile = self.create_social_profile_result(
+                    platform="twitter",
                     handle=result["twitter_url"].split("/")[-1],
                     source="apollo",
                     confidence=85.0,
                     url=result["twitter_url"],
                     metadata={"apollo_id": result.get("id")}
                 )
-                twitter_handles.append(twitter)
+                social_profiles.append(social_profile)
+            
+            # Extract other social media profiles
+            if "linkedin_url" in result:
+                social_profile = self.create_social_profile_result(
+                    platform="linkedin",
+                    handle=result["linkedin_url"].split("/")[-1],
+                    source="apollo",
+                    confidence=85.0,
+                    url=result["linkedin_url"],
+                    metadata={"apollo_id": result.get("id")}
+                )
+                social_profiles.append(social_profile)
             
             # Extract websites
             if "website" in result:
@@ -119,14 +132,14 @@ class ApolloScraper(BaseScraper):
         all_confidences = []
         if emails:
             all_confidences.extend([e.confidence for e in emails])
-        if twitter_handles:
-            all_confidences.extend([t.confidence for t in twitter_handles])
+        if social_profiles:
+            all_confidences.extend([s.confidence for s in social_profiles])
         
         confidence = sum(all_confidences) / len(all_confidences) if all_confidences else 0
         
         return self.create_result(
             emails=emails,
-            twitter_handles=twitter_handles,
+            social_profiles=social_profiles,
             websites=websites,
             confidence=confidence,
             raw_data={"apollo_results": search_results}
