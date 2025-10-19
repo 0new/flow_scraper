@@ -32,9 +32,9 @@ class ExampleWebEmailScraper(BaseScraper):
     description = "Extracts emails from a list of URLs"
     type = "search_based"
     
-    async def _scrape(self, person, context):
-        """Extract emails from URLs provided in context"""
-        urls = context.get('urls', [])
+    async def _scrape(self, person, raw_data):
+        """Extract emails from URLs provided in raw_data"""
+        urls = raw_data.get('urls', [])
         if not urls:
             return self.create_result()
         

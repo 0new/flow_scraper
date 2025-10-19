@@ -46,22 +46,22 @@ class LinkedInHTMLScraper(BaseScraper):
         """Initialize the scraper."""
         super().__init__()
     
-    async def _scrape(self, person: Person, context: Dict[str, Any]) -> EnrichmentResult:
+    async def _scrape(self, person: Person, raw_data: Dict[str, Any]) -> EnrichmentResult:
         """
         Extract profile data from LinkedIn HTML.
         
         Args:
             person: Person object
-            context: Must contain either 'html_file' or 'html_content'
+            raw_data: Must contain either 'html_file' or 'html_content'
             
         Returns:
             EnrichmentResult with emails, twitter_handles, websites, and full profile in raw_data
         """
         try:
             # Get HTML content
-            html_content = await self._get_html_content(context)
+            html_content = await self._get_html_content(raw_data)
             if not html_content:
-                return self.create_result(error="No HTML content provided in context")
+                return self.create_result(error="No HTML content provided in raw_data")
             
             # Extract profile data
             profile_data = await self._extract_detailed_profile(html_content)

@@ -11,6 +11,7 @@ import os
 from abc import ABC, abstractmethod
 from typing import List, Optional
 import httpx
+from ..models import EnrichmentResult
 
 logger = logging.getLogger(__name__)
 
@@ -26,16 +27,17 @@ class BaseSearcher(ABC):
     name: str = "base_searcher"
 
     @abstractmethod
-    async def search(self, query: str, max_results: int = 10) -> List[str]:
+    async def search(self, query: str, max_results: int = 10, result: Optional[EnrichmentResult] = None) -> EnrichmentResult:
         """
-        Execute search and return list of URLs.
+        Execute search and return EnrichmentResult with URLs in raw_data.
 
         Args:
             query: Search query string
             max_results: Maximum number of results to return
+            result: Optional EnrichmentResult to add search data to
 
         Returns:
-            List of URLs
+            EnrichmentResult with search results in raw_data['search_results']
         """
         pass
 
@@ -77,25 +79,36 @@ class GoogleSearcher(BaseSearcher):
         """Check if Google API credentials are configured"""
         return bool(self.api_key and self.cse_id)
 
-    async def search(self, query: str, max_results: int = 10) -> List[str]:
+    async def search(self, query: str, max_results: int = 10, result: Optional[EnrichmentResult] = None) -> EnrichmentResult:
         """
         Search Google using official Custom Search API or scraping fallback.
         """
+        if result is None:
+            result = EnrichmentResult(source=f"searcher:{self.name}")
+        
+        urls = []
         # Try official API first
         if self.api_key and self.cse_id:
             try:
-                return await self._search_api(query, max_results)
+                urls = await self._search_api(query, max_results)
             except Exception as e:
                 logger.warning(
                     f"Google API search failed: {e}, falling back to scraping"
                 )
 
         # Fallback to scraping
-        try:
-            return await self._search_scraping(query, max_results)
-        except Exception as e:
-            logger.warning(f"Google search failed: {e}")
-            return []
+        if not urls:
+            try:
+                urls = await self._search_scraping(query, max_results)
+            except Exception as e:
+                logger.warning(f"Google search failed: {e}")
+        
+        # Add search results to result
+        if urls:
+            result.raw_data['search_results'] = urls
+            result.raw_data['urls'] = urls  # Keep for backward compatibility
+        
+        return result
 
     async def _search_api(self, query: str, max_results: int) -> List[str]:
         """Search using Google Custom Search API"""
@@ -172,10 +185,14 @@ class BingSearcher(BaseSearcher):
         """
         self.api_key = api_key or os.getenv("BING_API_KEY")
 
-    async def search(self, query: str, max_results: int = 10) -> List[str]:
+    async def search(self, query: str, max_results: int = 10, result: Optional[EnrichmentResult] = None) -> EnrichmentResult:
         """
         Search Bing using web scraping.
         """
+        if result is None:
+            result = EnrichmentResult(source=f"searcher:{self.name}")
+        
+        urls = []
         try:
             headers = {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -189,11 +206,17 @@ class BingSearcher(BaseSearcher):
 
             urls = self._extract_urls_from_html(response.text)
             logger.debug(f"Bing search found {len(urls)} results")
-            return urls[:max_results]
+            urls = urls[:max_results]
 
         except Exception as e:
             logger.warning(f"Bing search failed: {e}")
-            return []
+        
+        # Add search results to result
+        if urls:
+            result.raw_data['search_results'] = urls
+            result.raw_data['urls'] = urls  # Keep for backward compatibility
+        
+        return result
 
     @staticmethod
     def _extract_urls_from_html(html: str) -> List[str]:
@@ -232,14 +255,18 @@ class SerpAPISearcher(BaseSearcher):
         """Check if SerpAPI key is configured"""
         return bool(self.api_key)
 
-    async def search(self, query: str, max_results: int = 10) -> List[str]:
+    async def search(self, query: str, max_results: int = 10, result: Optional[EnrichmentResult] = None) -> EnrichmentResult:
         """
         Search using SerpAPI.
         """
+        if result is None:
+            result = EnrichmentResult(source=f"searcher:{self.name}")
+        
         if not self.api_key:
             logger.debug("SerpAPI key not available, skipping")
-            return []
+            return result
 
+        urls = []
         try:
             async with httpx.AsyncClient(timeout=10) as client:
                 params = {
@@ -251,19 +278,23 @@ class SerpAPISearcher(BaseSearcher):
                 response = await client.get("https://serpapi.com/search", params=params)
 
             data = response.json()
-            urls = []
 
             if "organic_results" in data:
-                for result in data["organic_results"][:max_results]:
-                    if "link" in result:
-                        urls.append(result["link"])
+                for result_item in data["organic_results"][:max_results]:
+                    if "link" in result_item:
+                        urls.append(result_item["link"])
 
             logger.debug(f"SerpAPI search found {len(urls)} results")
-            return urls
 
         except Exception as e:
             logger.warning(f"SerpAPI search failed: {e}")
-            return []
+        
+        # Add search results to result
+        if urls:
+            result.raw_data['search_results'] = urls
+            result.raw_data['urls'] = urls  # Keep for backward compatibility
+        
+        return result
 
 
 class MultiSearcher(BaseSearcher):
@@ -301,33 +332,38 @@ class MultiSearcher(BaseSearcher):
                 elif engine == "serpapi":
                     self.searchers.append(SerpAPISearcher())
 
-    async def search(self, query: str, max_results: int = 10) -> List[str]:
+    async def search(self, query: str, max_results: int = 10, result: Optional[EnrichmentResult] = None) -> EnrichmentResult:
         """
         Search across multiple engines in parallel, deduplicate results.
 
         Args:
             query: Search query
             max_results: Results to fetch per engine
+            result: Optional EnrichmentResult to add search data to
 
         Returns:
-            List of deduplicated URLs
+            EnrichmentResult with deduplicated URLs in raw_data
         """
+        if result is None:
+            result = EnrichmentResult(source=f"searcher:{self.name}")
+        
         # Run searches in parallel
-        tasks = [searcher.search(query, max_results) for searcher in self.searchers]
+        tasks = [searcher.search(query, max_results, result) for searcher in self.searchers]
 
         try:
-            results = await asyncio.wait_for(
+            search_results = await asyncio.wait_for(
                 asyncio.gather(*tasks, return_exceptions=True), timeout=15
             )
         except asyncio.TimeoutError:
             logger.warning(f"Multi-search timeout for query: {query}")
-            results = []
+            search_results = []
 
-        # Flatten and deduplicate
+        # Flatten and deduplicate URLs from all results
         all_urls = []
-        for result in results:
-            if isinstance(result, list):
-                all_urls.extend(result)
+        for search_result in search_results:
+            if isinstance(search_result, EnrichmentResult):
+                urls = search_result.raw_data.get('search_results', [])
+                all_urls.extend(urls)
 
         # Remove duplicates while preserving order
         seen = set()
@@ -341,4 +377,10 @@ class MultiSearcher(BaseSearcher):
         logger.debug(
             f"Multi-search found {len(deduped)} deduplicated URLs from {len(self.searchers)} engines"
         )
-        return deduped
+        
+        # Add search results to result
+        if deduped:
+            result.raw_data['search_results'] = deduped
+            result.raw_data['urls'] = deduped  # Keep for backward compatibility
+        
+        return result

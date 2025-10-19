@@ -46,7 +46,7 @@ class ApolloScraper(BaseScraper):
         import os
         return os.getenv('APOLLO_API_KEY')
     
-    async def _scrape(self, person: Person, context: Dict[str, Any]) -> EnrichmentResult:
+    async def _scrape(self, person: Person, raw_data: Dict[str, Any]) -> EnrichmentResult:
         """Search Apollo for contact information"""
         try:
             # Search for person in Apollo

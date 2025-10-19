@@ -33,44 +33,17 @@ class LinkedInProfileGenerator(BaseGenerator):
         self.include_education_domains = include_education_domains
         self.include_company_domains = include_company_domains
     
-    async def generate(self, person: Person, context: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Generate email patterns and search queries from LinkedIn profile.
-        
-        Looks for context['linkedin_profile'] to use rich data.
-        
-        Args:
-            person: Person object to generate for
-            context: Context containing LinkedInProfile data
-            
-        Returns:
-            Dictionary with generated candidates
-        """
-        linkedin_profile = context.get('linkedin_profile')
-        
-        if not linkedin_profile:
-            return {}
-        
-        generated = {
-            'email_patterns': self._generate_email_patterns(linkedin_profile),
-            'search_queries': self._generate_search_queries(linkedin_profile),
-            'social_handles': self._generate_social_handles(linkedin_profile),
-            'company_domains': linkedin_profile.get_company_domains(),
-            'education_domains': linkedin_profile.get_education_domains(),
-            'technical_skills': linkedin_profile.get_technical_skills()
-        }
-        
-        return generated
-    
     async def _generate(self, person: Person) -> Dict[str, Any]:
         """
         Generate candidates from person data.
         
-        This method is called by the base class generate() method.
-        It looks for linkedin_profile in context and generates candidates.
+        This method looks for linkedin_profile in the result's raw_data
+        and generates candidates from LinkedIn profile data.
         """
-        # This generator requires context with linkedin_profile
-        # For now, return empty dict if no context available
+        # This generator requires linkedin_profile data
+        # For now, return empty dict if no LinkedIn profile available
+        # In a real implementation, this would access the LinkedIn profile
+        # from the result.raw_data that gets passed through the flow
         return {}
     
     def _generate_email_patterns(self, profile: LinkedInProfile) -> List[Dict[str, Any]]:

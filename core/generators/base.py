@@ -7,7 +7,7 @@ from a person's information. They are standalone tools that can be used independ
 
 from abc import ABC, abstractmethod
 from typing import Dict, List, Optional, Any
-from ..models import Person
+from ..models import Person, EnrichmentResult
 
 
 class BaseGenerator(ABC):
@@ -23,21 +23,25 @@ class BaseGenerator(ABC):
     name: str = "base_generator"
     description: str = "Base generator"
     
-    async def generate(self, person: Person) -> Dict[str, Any]:
+    async def generate(self, person: Person, result: Optional[EnrichmentResult] = None) -> EnrichmentResult:
         """
         Main generation method. Must be implemented by all generators.
         
         Args:
             person: Person object to generate candidates for
+            result: Optional EnrichmentResult to add generated data to
             
         Returns:
-            Dictionary containing generated candidates with keys like:
-            - email_patterns: List of email candidates
-            - social_handles: List of social media handle candidates  
-            - search_queries: List of search query candidates
-            - websites: List of website candidates
+            EnrichmentResult with generated data in raw_data
         """
-        return await self._generate(person)
+        if result is None:
+            result = EnrichmentResult(source=f"generator:{self.name}")
+        
+        generated_data = await self._generate(person)
+        if generated_data:
+            result.raw_data.update(generated_data)
+        
+        return result
     
     @abstractmethod
     async def _generate(self, person: Person) -> Dict[str, Any]:

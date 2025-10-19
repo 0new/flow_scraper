@@ -46,11 +46,11 @@ class ApifyActorScraper(BaseScraper):
         import os
         return os.getenv('APIFY_API_TOKEN')
     
-    async def _scrape(self, person: Person, context: Dict[str, Any]) -> EnrichmentResult:
+    async def _scrape(self, person: Person, raw_data: Dict[str, Any]) -> EnrichmentResult:
         """Execute Apify Actor and return results"""
         try:
             # Prepare input for Apify Actor
-            actor_input = self._prepare_actor_input(person, context)
+            actor_input = self._prepare_actor_input(person, raw_data)
             
             # Run Actor
             result_data = await self._run_actor(actor_input)
@@ -61,7 +61,7 @@ class ApifyActorScraper(BaseScraper):
         except Exception as e:
             return self.create_result(error=str(e))
     
-    def _prepare_actor_input(self, person: Person, context: Dict[str, Any]) -> Dict[str, Any]:
+    def _prepare_actor_input(self, person: Person, raw_data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Prepare input for Apify Actor.
         

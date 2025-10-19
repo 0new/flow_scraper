@@ -205,26 +205,23 @@ class Flow:
         logger.debug(f"Executing flow '{self.name}' for {person.name}")
         
         result = EnrichmentResult(source=f"flow:{self.name}")
-        context = self._initial_context.copy()
+        result.raw_data['person'] = person  # Always include person data
+        result.raw_data.update(self._initial_context)  # Include initial context
         
         try:
             # Step 1: Generate (if generators configured)
             if self._generators:
-                context = await self._execute_generate(person)
-                logger.debug(f"Flow '{self.name}' generated candidates: {list(context.keys())}")
+                result = await self._execute_generate(person, result)
+                logger.debug(f"Flow '{self.name}' generated candidates: {list(result.raw_data.keys())}")
             
             # Step 2: Search (if searcher configured)
             if self._searcher:
-                urls = await self._execute_search(person, context)
-                if urls:
-                    context['urls'] = urls
-                    logger.debug(f"Flow '{self.name}' found {len(urls)} URLs from search")
-                else:
-                    logger.debug(f"No URLs found in search step for flow '{self.name}'")
+                result = await self._execute_search(person, result)
+                logger.debug(f"Flow '{self.name}' found {len(result.raw_data.get('search_results', []))} URLs from search")
             
             # Step 3: Scrape (if scrapers configured)
             if self._scrapers:
-                result = await self._execute_scrape(person, context)
+                result = await self._execute_scrape(person, result)
                 logger.debug(
                     f"Flow '{self.name}' scraped: "
                     f"{len(result.emails)} emails, {len(result.social_profiles)} social profiles"
@@ -246,10 +243,8 @@ class Flow:
             result.error = str(e)
             return result
     
-    async def _execute_generate(self, person: Person) -> Dict[str, Any]:
+    async def _execute_generate(self, person: Person, result: EnrichmentResult) -> EnrichmentResult:
         """Execute generation step"""
-        context = {}
-        
         for generator_name in self._generators:
             generator = registry.get_generator(generator_name)
             if not generator:
@@ -261,34 +256,31 @@ class Flow:
                 continue
             
             try:
-                generated_data = await generator.generate(person)
-                context.update(generated_data)
-                logger.debug(f"Generator '{generator_name}' generated: {list(generated_data.keys())}")
+                result = await generator.generate(person, result)
+                logger.debug(f"Generator '{generator_name}' generated: {list(result.raw_data.keys())}")
             except Exception as e:
                 logger.error(f"Error in generator '{generator_name}': {e}")
         
-        return context
+        return result
     
-    async def _execute_search(self, person: Person, context: Dict[str, Any]) -> List[str]:
+    async def _execute_search(self, person: Person, result: EnrichmentResult) -> EnrichmentResult:
         """Execute search step"""
         if not self._searcher:
             logger.warning(f"No searcher configured for flow '{self.name}'")
-            return []
+            return result
         
         # Build query from template or use generated queries
-        query = self._build_query(person, context)
+        query = self._build_query(person, result.raw_data)
         if not query:
             logger.warning(f"Could not build query for flow '{self.name}'")
-            return []
+            return result
         
         # Execute search
-        urls = await self._searcher.search(query, self._max_results)
-        return urls
+        result = await self._searcher.search(query, self._max_results, result)
+        return result
     
-    async def _execute_scrape(self, person: Person, context: Dict[str, Any]) -> EnrichmentResult:
+    async def _execute_scrape(self, person: Person, result: EnrichmentResult) -> EnrichmentResult:
         """Execute scrape step using scrapers"""
-        result = EnrichmentResult(source=f"flow:{self.name}")
-        
         # Run each scraper
         for scraper_name in self._scrapers:
             scraper = registry.get_scraper(scraper_name)
@@ -301,54 +293,15 @@ class Flow:
                 continue
             
             try:
-                # Run scraper with context
-                scraper_result = await scraper.scrape(person, context)
-                
-                # Merge results
-                result = self._merge_results(result, scraper_result)
-                logger.debug(f"Scraper '{scraper_name}' found: {len(scraper_result.emails)} emails, {len(scraper_result.social_profiles)} social profiles")
+                # Run scraper with result
+                result = await scraper.scrape(person, result)
+                logger.debug(f"Scraper '{scraper_name}' found: {len(result.emails)} emails, {len(result.social_profiles)} social profiles")
                 
             except Exception as e:
                 logger.error(f"Error in scraper '{scraper_name}': {e}")
         
         return result
     
-    def _extract_basic_data(
-        self,
-        crawled_data: Dict[str, str],
-        person: Person,
-        result: EnrichmentResult
-    ) -> EnrichmentResult:
-        """
-        Basic data extraction from crawled content.
-        In a full implementation, this would delegate to configured scrapers.
-        """
-        import re
-        from ..base_provider import BaseProvider
-        
-        # Simple email extraction
-        for url, content in crawled_data.items():
-            # Find email patterns
-            email_pattern = r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'
-            emails = re.findall(email_pattern, content)
-            
-            for email in emails:
-                # Basic filtering
-                email = email.lower()
-                if not any(e.email == email for e in result.emails):
-                    email_result = BaseProvider.create_email_result(
-                        email=email,
-                        source=f"flow:{self.name}",
-                        confidence=50.0,  # Default confidence
-                        metadata={"url": url}
-                    )
-                    result.emails.append(email_result)
-        
-        # Calculate overall confidence
-        if result.emails:
-            result.confidence = sum(e.confidence for e in result.emails) / len(result.emails)
-        
-        return result
     
     async def _execute_validate(self, result: EnrichmentResult) -> EnrichmentResult:
         """Execute validation step"""
@@ -382,57 +335,18 @@ class Flow:
         
         return result
     
-    def _merge_results(self, result1: EnrichmentResult, result2: EnrichmentResult) -> EnrichmentResult:
-        """Merge two EnrichmentResult objects"""
-        # Merge emails (dedup by email address)
-        existing_emails = {e.email: e for e in result1.emails}
-        for email in result2.emails:
-            if email.email not in existing_emails:
-                result1.emails.append(email)
-            else:
-                # Update if higher confidence
-                existing = existing_emails[email.email]
-                if email.confidence > existing.confidence:
-                    result1.emails[result1.emails.index(existing)] = email
-        
-        # Merge social profiles (dedup by platform and handle)
-        existing_social = {(s.platform, s.handle): s for s in result1.social_profiles}
-        for social in result2.social_profiles:
-            key = (social.platform, social.handle)
-            if key not in existing_social:
-                result1.social_profiles.append(social)
-            else:
-                # Update if higher confidence
-                existing = existing_social[key]
-                if social.confidence > existing.confidence:
-                    result1.social_profiles[result1.social_profiles.index(existing)] = social
-        
-        # Merge websites
-        result1.websites.extend([w for w in result2.websites if w not in result1.websites])
-        
-        # Update confidence
-        all_confidences = []
-        if result1.emails:
-            all_confidences.extend([e.confidence for e in result1.emails])
-        if result1.social_profiles:
-            all_confidences.extend([s.confidence for s in result1.social_profiles])
-        
-        if all_confidences:
-            result1.confidence = sum(all_confidences) / len(all_confidences)
-        
-        return result1
     
-    def _build_query(self, person: Person, context: Dict[str, Any]) -> str:
+    def _build_query(self, person: Person, raw_data: Dict[str, Any]) -> str:
         """
         Build search query from template and person data.
         
         Replaces placeholders like {name}, {company}, {title} with actual values.
-        Can also use generated search queries from context.
+        Can also use generated search queries from raw_data.
         """
         # Use generated search queries if available
-        if 'search_queries' in context and context['search_queries']:
+        if 'search_queries' in raw_data and raw_data['search_queries']:
             # Use the highest confidence query
-            queries = context['search_queries']
+            queries = raw_data['search_queries']
             if isinstance(queries, list) and queries:
                 if isinstance(queries[0], dict) and 'query' in queries[0]:
                     return queries[0]['query']

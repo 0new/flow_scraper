@@ -1,0 +1,27 @@
+---
+alwaysApply: true
+description: Python environment management rules for this project
+---
+
+# Python Environment Management
+
+## Virtual Environment Activation
+Before running any Python commands, scripts, or installations, ALWAYS activate the virtual environment first:
+
+```bash
+source .venv/bin/activate
+```
+
+## Package Installation
+When installing Python packages, use `uv pip install` instead of regular `pip`:
+
+```bash
+uv pip install package-name
+```
+
+## Command Execution Pattern
+For any Python-related operations, follow this pattern:
+1. First activate the virtual environment: `source .venv/bin/activate`
+2. Then run the desired command or installation
+
+This ensures all Python operations run within the project's virtual environment and use the correct package manager.

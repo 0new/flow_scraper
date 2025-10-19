@@ -24,25 +24,32 @@ class BaseScraper(ABC):
     description: str = "Base scraper"
     type: str = "unknown"  # "api", "search_based", "cli_tool", "apify", "direct"
     
-    async def scrape(self, person: Person, context: Optional[Dict[str, Any]] = None) -> EnrichmentResult:
+    async def scrape(self, person: Person, result: Optional[EnrichmentResult] = None) -> EnrichmentResult:
         """
         Main scraping method. Must be implemented by all scrapers.
         
         Args:
             person: Person object to enrich
-            context: Optional context data (e.g., search results, URLs to scrape)
+            result: Optional EnrichmentResult to add scraped data to
             
         Returns:
-            EnrichmentResult with emails, twitter handles, and metadata
+            EnrichmentResult with emails, social profiles, and metadata
         """
+        if result is None:
+            result = EnrichmentResult(source=f"scraper:{self.name}")
+        
         start_time = time.time()
-        result = await self._scrape(person, context or {})
+        scraper_result = await self._scrape(person, result.raw_data)
+        
+        # Merge results
+        result = self._merge_results(result, scraper_result)
         result.execution_time = time.time() - start_time
         result.source = self.name
+        
         return result
     
     @abstractmethod
-    async def _scrape(self, person: Person, context: Dict[str, Any]) -> EnrichmentResult:
+    async def _scrape(self, person: Person, raw_data: Dict[str, Any]) -> EnrichmentResult:
         """
         Override this method in subclasses to implement scraping logic.
         Do NOT override scrape() - use _scrape() instead.
@@ -55,6 +62,49 @@ class BaseScraper(ABC):
         Return True if this scraper should run for this person, False otherwise.
         """
         return True
+    
+    def _merge_results(self, result1: EnrichmentResult, result2: EnrichmentResult) -> EnrichmentResult:
+        """Merge two EnrichmentResult objects"""
+        # Merge emails (dedup by email address)
+        existing_emails = {e.email: e for e in result1.emails}
+        for email in result2.emails:
+            if email.email not in existing_emails:
+                result1.emails.append(email)
+            else:
+                # Update if higher confidence
+                existing = existing_emails[email.email]
+                if email.confidence > existing.confidence:
+                    result1.emails[result1.emails.index(existing)] = email
+        
+        # Merge social profiles (dedup by platform and handle)
+        existing_social = {(s.platform, s.handle): s for s in result1.social_profiles}
+        for social in result2.social_profiles:
+            key = (social.platform, social.handle)
+            if key not in existing_social:
+                result1.social_profiles.append(social)
+            else:
+                # Update if higher confidence
+                existing = existing_social[key]
+                if social.confidence > existing.confidence:
+                    result1.social_profiles[result1.social_profiles.index(existing)] = social
+        
+        # Merge websites
+        result1.websites.extend([w for w in result2.websites if w not in result1.websites])
+        
+        # Merge raw_data
+        result1.raw_data.update(result2.raw_data)
+        
+        # Update confidence
+        all_confidences = []
+        if result1.emails:
+            all_confidences.extend([e.confidence for e in result1.emails])
+        if result1.social_profiles:
+            all_confidences.extend([s.confidence for s in result1.social_profiles])
+        
+        if all_confidences:
+            result1.confidence = sum(all_confidences) / len(all_confidences)
+        
+        return result1
     
     @staticmethod
     def create_email_result(
