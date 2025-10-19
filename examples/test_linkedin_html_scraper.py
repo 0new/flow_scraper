@@ -76,7 +76,11 @@ async def test_standalone_scraper():
     print("\n⏳ Running scraper...")
     
     try:
-        result = await scraper.scrape(person, context)
+        # Create EnrichmentResult with context data
+        from core.models import EnrichmentResult
+        result = EnrichmentResult(source="test")
+        result.raw_data.update(context)
+        result = await scraper.scrape(person, result)
         
         print(f"\n📊 EXTRACTION RESULTS:")
         print(f"  Execution Time: {result.execution_time:.2f}s")
@@ -143,6 +147,59 @@ async def test_standalone_scraper():
                 print(f"  Skills: {len(raw['skills'])} skills")
                 skill_names = [skill.get('name', 'N/A') for skill in raw['skills'][:5]]
                 print(f"    Top skills: {', '.join(skill_names)}")
+        
+        # Display complete raw data structure
+        print(f"\n🔍 COMPLETE RAW DATA ANALYSIS:")
+        print(f"  Raw data keys: {list(result.raw_data.keys())}")
+        print(f"  Total raw data entries: {len(result.raw_data)}")
+        
+        # Show detailed breakdown of each raw data section
+        for key, value in result.raw_data.items():
+            if isinstance(value, list):
+                print(f"  📋 {key}: {len(value)} items")
+                if value and len(value) > 0:
+                    print(f"    Sample: {value[0] if len(str(value[0])) < 100 else str(value[0])[:100] + '...'}")
+            elif isinstance(value, dict):
+                print(f"  📋 {key}: {len(value)} keys")
+                if value:
+                    sample_keys = list(value.keys())[:3]
+                    print(f"    Keys: {sample_keys}")
+            else:
+                print(f"  📋 {key}: {type(value).__name__} = {str(value)[:100]}{'...' if len(str(value)) > 100 else ''}")
+        
+        # Export complete raw data to JSON
+        print(f"\n📄 EXPORTING COMPLETE RAW DATA TO JSON:")
+        try:
+            import json
+            # Convert to JSON-serializable format
+            raw_data_json = {}
+            for key, value in result.raw_data.items():
+                if hasattr(value, '__dict__'):
+                    # Convert dataclass objects to dict
+                    raw_data_json[key] = value.__dict__ if hasattr(value, '__dict__') else str(value)
+                elif isinstance(value, list):
+                    # Convert list items
+                    raw_data_json[key] = []
+                    for item in value:
+                        if hasattr(item, '__dict__'):
+                            raw_data_json[key].append(item.__dict__)
+                        else:
+                            raw_data_json[key].append(item)
+                else:
+                    raw_data_json[key] = value
+            
+            # Save to file
+            with open("linkedin_scraper_raw_data.json", "w") as f:
+                json.dump(raw_data_json, f, indent=2, default=str)
+            print(f"  ✅ Raw data exported to: linkedin_scraper_raw_data.json")
+            
+            # Show a sample of the JSON structure
+            print(f"\n📋 JSON STRUCTURE SAMPLE:")
+            sample_json = {k: v for k, v in list(raw_data_json.items())[:3]}
+            print(json.dumps(sample_json, indent=2, default=str)[:500] + "...")
+            
+        except Exception as e:
+            print(f"  ❌ Error exporting raw data: {e}")
         
         print(f"\n✅ Standalone test completed successfully!")
         
