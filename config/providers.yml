@@ -1,0 +1,54 @@
+# Provider Configuration
+# Define which providers to use, their order, and settings
+
+confidence_threshold: 50
+max_providers_per_tier: 3
+timeout_per_provider: 30
+concurrent_persons: 10
+
+providers:
+  tier_1:  # Premium APIs (Apollo, Clay, Lusha)
+    # - apollo
+    # - clay
+    # - lusha
+  
+  tier_2:  # Apify Actors
+    # - apify_linkedin
+    # - apify_web_scraper
+  
+  tier_3:  # Open Web Search
+    # - web_search
+  
+  tier_4:  # Core OSINT Scrapers (5 high-yield strategies)
+    - harvester
+    - github
+    - company_website
+    - nitter
+    - email_patterns
+  
+  tier_5:  # Custom Plugins (auto-discovered from providers/custom/)
+    # Automatically discovers: angellist, github_extended, etc.
+    # Just drop Python files in providers/custom/ and they'll be loaded
+  
+  tier_6:  # Email Pattern Inference (included in tier_4)
+    # Pattern inference is now part of email_patterns provider
+
+# API Keys (load from environment if not specified)
+api_keys:
+  serpapi: ${SERPAPI_KEY}
+  github: ${GITHUB_TOKEN}
+
+# Provider-specific settings
+provider_settings:
+  harvester:
+    sources: "all"
+    rate_limit: 1
+  
+  github:
+    max_repos: 10
+    timeout: 30
+  
+  email_patterns:
+    generate_patterns: 15
+    smtp_check: true
+    catch_all_detection: true

@@ -1,0 +1,45 @@
+# LinkedIn HTML Scraper Dependencies
+
+# Core web scraping and extraction
+crawl4ai>=0.2.0
+
+# Data validation and settings
+pydantic>=2.0.0
+
+# Environment variable management
+python-dotenv>=1.0.0
+
+# Database
+aiosqlite>=0.19.0
+
+# Email validation
+dnspython>=2.0.0
+fuzzywuzzy>=0.18.0
+
+# Email sending capabilities
+google-auth>=2.0.0
+google-auth-oauthlib>=1.0.0
+google-auth-httplib2>=0.1.0
+google-api-python-client>=2.0.0
+
+# CLI interface
+click>=8.0.0
+
+# Testing
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
+
+# Async support (built-in with Python 3.7+)
+# asyncio
+
+# JSON handling (built-in)
+# json
+
+# File system operations (built-in)
+# pathlib
+
+# Regular expressions (built-in)
+# re
+
+# Type hints (built-in with Python 3.5+)
+# typing

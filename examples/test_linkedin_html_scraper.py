@@ -1,0 +1,365 @@
+#!/usr/bin/env python3
+"""
+LinkedIn HTML Scraper Flow Example
+
+This script demonstrates how to use the LinkedIn HTML scraper with the Flow system
+for comprehensive profile extraction and validation.
+
+Manual Test Commands:
+    # Test standalone usage
+    python -c "
+    import asyncio
+    from core.models import Person
+    from scrapers.linkedin_html_scraper import LinkedInHTMLScraper
+    
+    async def test():
+        scraper = LinkedInHTMLScraper()
+        person = Person(linkedin_url='test', name='Test')
+        result = await scraper.scrape(person, {
+            'html_file': '/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html'
+        })
+        print(f'Emails: {len(result.emails)}')
+        print(f'Twitter: {len(result.twitter_handles)}')
+        print(f'Confidence: {result.confidence}')
+        print(f'Raw data keys: {list(result.raw_data.keys())}')
+    
+    asyncio.run(test())
+    "
+
+    # Test with Flow example
+    python examples/test_linkedin_html_scraper.py
+"""
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Dict, Any
+
+from core.models import Person
+from core.flow.flow import Flow
+from core.registry import registry
+from scrapers.linkedin_html_scraper import LinkedInHTMLScraper
+
+
+async def test_standalone_scraper():
+    """Test the scraper directly without Flow system."""
+    print("\n" + "="*60)
+    print("TEST 1: Standalone LinkedIn HTML Scraper")
+    print("="*60)
+    
+    # Initialize scraper
+    scraper = LinkedInHTMLScraper()
+    
+    # Create test person
+    person = Person(
+        linkedin_url="https://linkedin.com/in/test",
+        name="Test Person",
+        company="Test Company",
+        title="Software Engineer"
+    )
+    
+    # Test with HTML file path
+    html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
+    
+    if not Path(html_file).exists():
+        print(f"❌ HTML file not found: {html_file}")
+        print("Please update the html_file path in this script to point to your LinkedIn HTML file")
+        return
+    
+    context = {
+        'html_file': html_file
+    }
+    
+    print(f"Person: {person.name}")
+    print(f"HTML File: {html_file}")
+    print(f"Mode: detailed extraction")
+    print("\n⏳ Running scraper...")
+    
+    try:
+        result = await scraper.scrape(person, context)
+        
+        print(f"\n📊 EXTRACTION RESULTS:")
+        print(f"  Execution Time: {result.execution_time:.2f}s")
+        print(f"  Overall Confidence: {result.confidence:.1f}%")
+        print(f"  Emails Found: {len(result.emails)}")
+        print(f"  Twitter Handles: {len(result.twitter_handles)}")
+        print(f"  Websites: {len(result.websites)}")
+        
+        if result.error:
+            print(f"  ❌ Error: {result.error}")
+            return
+        
+        # Display emails
+        if result.emails:
+            print(f"\n📧 EMAILS:")
+            for i, email in enumerate(result.emails, 1):
+                print(f"  {i}. {email.email} (confidence: {email.confidence:.0f}%)")
+        else:
+            print(f"\n📧 No emails found")
+        
+        # Display Twitter handles
+        if result.twitter_handles:
+            print(f"\n🐦 TWITTER HANDLES:")
+            for i, handle in enumerate(result.twitter_handles, 1):
+                print(f"  {i}. @{handle.handle} (confidence: {handle.confidence:.0f}%)")
+                if handle.url:
+                    print(f"     URL: {handle.url}")
+        else:
+            print(f"\n🐦 No Twitter handles found")
+        
+        # Display websites
+        if result.websites:
+            print(f"\n🌐 WEBSITES:")
+            for i, website in enumerate(result.websites, 1):
+                print(f"  {i}. {website}")
+        else:
+            print(f"\n🌐 No websites found")
+        
+        # Display profile summary from raw data
+        if result.raw_data:
+            print(f"\n📋 PROFILE SUMMARY:")
+            raw = result.raw_data
+            
+            if raw.get('full_name'):
+                print(f"  Name: {raw['full_name']}")
+            if raw.get('headline'):
+                print(f"  Headline: {raw['headline']}")
+            if raw.get('location'):
+                print(f"  Location: {raw['location']}")
+            if raw.get('connections_count'):
+                print(f"  Connections: {raw['connections_count']}+")
+            
+            if raw.get('experience'):
+                print(f"  Experience: {len(raw['experience'])} positions")
+                for i, exp in enumerate(raw['experience'][:3], 1):  # Show first 3
+                    print(f"    {i}. {exp.get('title', 'N/A')} at {exp.get('company_name', 'N/A')}")
+            
+            if raw.get('education'):
+                print(f"  Education: {len(raw['education'])} entries")
+                for i, edu in enumerate(raw['education'][:2], 1):  # Show first 2
+                    print(f"    {i}. {edu.get('school', 'N/A')}")
+            
+            if raw.get('skills'):
+                print(f"  Skills: {len(raw['skills'])} skills")
+                skill_names = [skill.get('name', 'N/A') for skill in raw['skills'][:5]]
+                print(f"    Top skills: {', '.join(skill_names)}")
+        
+        print(f"\n✅ Standalone test completed successfully!")
+        
+    except Exception as e:
+        print(f"❌ Error during standalone test: {e}")
+        import traceback
+        traceback.print_exc()
+
+
+async def test_flow_with_scraper():
+    """Test the scraper integrated with Flow system."""
+    print("\n" + "="*60)
+    print("TEST 2: LinkedIn HTML Scraper with Flow System")
+    print("="*60)
+    
+    # Register the scraper
+    registry.register_scraper("linkedin_html", LinkedInHTMLScraper())
+    
+    # Context with HTML file
+    html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
+    
+    if not Path(html_file).exists():
+        print(f"❌ HTML file not found: {html_file}")
+        print("Please update the html_file path in this script to point to your LinkedIn HTML file")
+        return
+    
+    # Create a simple flow with just the scraper and initial context
+    context = {
+        'html_file': html_file
+    }
+    flow = Flow(name="linkedin_html_test", initial_context=context)
+    flow.scrape_with(["linkedin_html"])
+    
+    # Create test person
+    person = Person(
+        linkedin_url="https://linkedin.com/in/test",
+        name="Test Person",
+        company="Test Company",
+        title="Software Engineer"
+    )
+    
+    # Context with HTML file
+    html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
+    
+    if not Path(html_file).exists():
+        print(f"❌ HTML file not found: {html_file}")
+        print("Please update the html_file path in this script to point to your LinkedIn HTML file")
+        return
+    
+    context = {
+        'html_file': html_file
+    }
+    
+    print(f"Flow: {flow.name}")
+    print(f"Scrapers: {flow._scrapers}")
+    print(f"Person: {person.name}")
+    print(f"HTML File: {html_file}")
+    print("\n⏳ Running Flow...")
+    
+    try:
+        result = await flow.execute(person)
+        
+        print(f"\n📊 FLOW RESULTS:")
+        print(f"  Execution Time: {result.execution_time:.2f}s")
+        print(f"  Overall Confidence: {result.confidence:.1f}%")
+        print(f"  Emails Found: {len(result.emails)}")
+        print(f"  Twitter Handles: {len(result.twitter_handles)}")
+        print(f"  Websites: {len(result.websites)}")
+        print(f"  Source: {result.source}")
+        
+        if result.error:
+            print(f"  ❌ Error: {result.error}")
+            return
+        
+        # Display results
+        if result.emails:
+            print(f"\n📧 EMAILS:")
+            for i, email in enumerate(result.emails, 1):
+                print(f"  {i}. {email.email} (confidence: {email.confidence:.0f}%)")
+        
+        if result.twitter_handles:
+            print(f"\n🐦 TWITTER HANDLES:")
+            for i, handle in enumerate(result.twitter_handles, 1):
+                print(f"  {i}. @{handle.handle} (confidence: {handle.confidence:.0f}%)")
+        
+        if result.websites:
+            print(f"\n🌐 WEBSITES:")
+            for i, website in enumerate(result.websites, 1):
+                print(f"  {i}. {website}")
+        
+        print(f"\n✅ Flow test completed successfully!")
+        
+    except Exception as e:
+        print(f"❌ Error during Flow test: {e}")
+        import traceback
+        traceback.print_exc()
+
+
+async def test_flow_with_validators():
+    """Test the scraper with Flow system including validators."""
+    print("\n" + "="*60)
+    print("TEST 3: LinkedIn HTML Scraper + Flow + Validators")
+    print("="*60)
+    
+    # Register the scraper
+    registry.register_scraper("linkedin_html", LinkedInHTMLScraper())
+    
+    # Register mock validators (since actual validators may not be available)
+    try:
+        from core.validators.email_syntax import EmailSyntaxValidator
+        from core.validators.deduplicator import DeduplicatorValidator
+        registry.register_validator("email_syntax", EmailSyntaxValidator())
+        registry.register_validator("deduplicator", DeduplicatorValidator())
+        print("✅ Using actual validators")
+    except ImportError:
+        print("⚠️  Using mock validators (actual validators not available)")
+        # Mock validators for demonstration
+        class MockValidator:
+            name = "mock_validator"
+            def can_validate(self, result): return True
+            async def validate(self, result): 
+                print(f"    Mock validator processing {len(result.emails)} emails...")
+                return result
+        registry.register_validator("email_syntax", MockValidator())
+        registry.register_validator("deduplicator", MockValidator())
+    
+    # Context with HTML file
+    html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
+    
+    if not Path(html_file).exists():
+        print(f"❌ HTML file not found: {html_file}")
+        print("Please update the html_file path in this script to point to your LinkedIn HTML file")
+        return
+    
+    # Create flow with scraper and validators
+    context = {
+        'html_file': html_file
+    }
+    flow = Flow(name="linkedin_html_with_validation", initial_context=context)
+    flow.scrape_with(["linkedin_html"])
+    flow.validate_with(["email_syntax", "deduplicator"])
+    
+    # Create test person
+    person = Person(
+        linkedin_url="https://linkedin.com/in/test",
+        name="Test Person",
+        company="Test Company",
+        title="Software Engineer"
+    )
+    
+    # Context with HTML file
+    html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
+    
+    if not Path(html_file).exists():
+        print(f"❌ HTML file not found: {html_file}")
+        print("Please update the html_file path in this script to point to your LinkedIn HTML file")
+        return
+    
+    context = {
+        'html_file': html_file
+    }
+    
+    print(f"Flow: {flow.name}")
+    print(f"Scrapers: {flow._scrapers}")
+    print(f"Validators: {flow._validators}")
+    print(f"Person: {person.name}")
+    print(f"HTML File: {html_file}")
+    print("\n⏳ Running Flow with validation...")
+    
+    try:
+        result = await flow.execute(person)
+        
+        print(f"\n📊 VALIDATED RESULTS:")
+        print(f"  Execution Time: {result.execution_time:.2f}s")
+        print(f"  Overall Confidence: {result.confidence:.1f}%")
+        print(f"  Emails Found: {len(result.emails)}")
+        print(f"  Twitter Handles: {len(result.twitter_handles)}")
+        print(f"  Websites: {len(result.websites)}")
+        print(f"  Source: {result.source}")
+        
+        if result.error:
+            print(f"  ❌ Error: {result.error}")
+            return
+        
+        print(f"\n✅ Flow with validation test completed successfully!")
+        
+    except Exception as e:
+        print(f"❌ Error during Flow with validation test: {e}")
+        import traceback
+        traceback.print_exc()
+
+
+async def main():
+    """Run all test examples."""
+    print("LinkedIn HTML Scraper Flow Examples")
+    print("="*60)
+    print("This script demonstrates the LinkedIn HTML scraper integration")
+    print("with the Flow system for comprehensive profile extraction.")
+    print("\nMake sure to update the html_file path in this script")
+    print("to point to your actual LinkedIn HTML file before running.")
+    
+    # Run all tests
+    await test_standalone_scraper()
+    await test_flow_with_scraper()
+    await test_flow_with_validators()
+    
+    print("\n" + "="*60)
+    print("All tests completed!")
+    print("="*60)
+    
+    print("\n💡 Next Steps:")
+    print("1. Update the html_file path in this script to your actual file")
+    print("2. Run: python examples/test_linkedin_html_scraper.py")
+    print("3. Use the scraper in your own flows:")
+    print("   flow = Flow().scrape_with(['linkedin_html'])")
+    print("   result = await flow.execute(person, {'html_file': 'path.html'})")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

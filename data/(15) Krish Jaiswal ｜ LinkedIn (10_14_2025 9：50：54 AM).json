@@ -1,0 +1,129 @@
+{
+  "person": {
+    "name": "Krish Jaiswal",
+    "company": null,
+    "title": null,
+    "linkedin_url": "https://www.linkedin.com/in/jaiswal-krish"
+  },
+  "extraction_result": {
+    "emails": [],
+    "twitter_handles": [],
+    "websites": [],
+    "confidence": 40.0,
+    "execution_time": 2.9618659019470215
+  },
+  "raw_data": {
+    "full_name": "Krish Jaiswal",
+    "headline": "Just a son trying to help his parents be happy.",
+    "location": "Greater Kolkata Area",
+    "experience": [
+      {
+        "title": "Entrepreneur in Residence",
+        "company_and_type_raw": "Entrepreneurs First · Full-time",
+        "dates_and_duration_raw": "Sep 2025 - Present · 2 mos",
+        "location": "Bengaluru, Karnataka, India",
+        "company_name": "Entrepreneurs First",
+        "employment_type": "Full-time",
+        "date_range": {
+          "start_date": "Sep 2025",
+          "end_date": null,
+          "is_current": true,
+          "original": "Sep 2025 - Present"
+        },
+        "duration_parsed": {
+          "years": null,
+          "months": 2,
+          "original": "2 mos"
+        }
+      },
+      {
+        "title": "SDE Intern",
+        "company_and_type_raw": "Maximem AI · Internship",
+        "dates_and_duration_raw": "Aug 2025 - Present · 3 mos",
+        "location": "Bengaluru, Karnataka, India · On-site",
+        "company_name": "Maximem AI",
+        "employment_type": "Internship",
+        "date_range": {
+          "start_date": "Aug 2025",
+          "end_date": null,
+          "is_current": true,
+          "original": "Aug 2025 - Present"
+        },
+        "duration_parsed": {
+          "years": null,
+          "months": 3,
+          "original": "3 mos"
+        }
+      },
+      {
+        "title": "Founding Member",
+        "company_and_type_raw": "BhavukLabs",
+        "dates_and_duration_raw": "Sep 2024 - Present · 1 yr 2 mos",
+        "location": "Bengaluru, Karnataka, India · Remote",
+        "company_name": "BhavukLabs",
+        "date_range": {
+          "start_date": "Sep 2024",
+          "end_date": null,
+          "is_current": true,
+          "original": "Sep 2024 - Present"
+        },
+        "duration_parsed": {
+          "years": 1,
+          "months": 2,
+          "original": "1 yr 2 mos"
+        }
+      },
+      {
+        "title": "Java Content Writer",
+        "company_and_type_raw": "Baeldung · Part-time",
+        "dates_and_duration_raw": "Aug 2024 - Present · 1 yr 3 mos",
+        "location": "Bengaluru, Karnataka, India · Remote",
+        "company_name": "Baeldung",
+        "employment_type": "Part-time",
+        "date_range": {
+          "start_date": "Aug 2024",
+          "end_date": null,
+          "is_current": true,
+          "original": "Aug 2024 - Present"
+        },
+        "duration_parsed": {
+          "years": 1,
+          "months": 3,
+          "original": "1 yr 3 mos"
+        }
+      },
+      {
+        "title": "Founder's Office",
+        "company_and_type_raw": "Second Brain Labs · Internship",
+        "dates_and_duration_raw": "Jan 2025 - Feb 2025 · 2 mos",
+        "location": "Bangalore Urban, Karnataka, India · Hybrid",
+        "company_name": "Second Brain Labs",
+        "employment_type": "Internship",
+        "date_range": {
+          "start_date": "Jan 2025",
+          "end_date": "Feb 2025",
+          "is_current": false,
+          "original": "Jan 2025 - Feb 2025"
+        },
+        "duration_parsed": {
+          "years": null,
+          "months": 2,
+          "original": "2 mos"
+        }
+      }
+    ],
+    "education": [],
+    "skills": [],
+    "contact_info_sections": [],
+    "contact_info": {
+      "email": null,
+      "phone": null,
+      "websites": [],
+      "social_links": {},
+      "linkedin_url": null
+    },
+    "emails": [],
+    "twitter": [],
+    "instagram": []
+  }
+}

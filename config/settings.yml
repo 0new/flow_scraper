@@ -1,0 +1,106 @@
+# Global Settings for AI SDR Data Enrichment Engine
+
+# Processing Settings
+processing:
+  concurrent_persons: 10  # Number of persons to process in parallel
+  timeout_per_provider: 30  # Seconds
+  confidence_threshold: 50  # Stop trying providers when confidence reaches this
+  max_providers_per_tier: 3  # Maximum providers to try per tier
+  
+# Database Settings
+database:
+  path: "enrichment.db"
+  backup_enabled: true
+  backup_interval: 3600  # Seconds (1 hour)
+
+# Rate Limiting
+rate_limiting:
+  requests_per_second: 2
+  burst_size: 5
+  delay_between_batches: 1.0  # Seconds
+
+# Validation Settings
+validation:
+  smtp_verification: true
+  catch_all_detection: true
+  disposable_email_check: true
+  fuzzy_name_matching: true
+  name_match_threshold: 80  # FuzzyWuzzy score 0-100
+
+# Scraper Settings
+scrapers:
+  use_playwright: true  # Use Playwright for JS-heavy sites (slower but thorough)
+  playwright_headless: true
+  playwright_timeout: 30
+  
+  use_crawl4ai: true  # Use Crawl4AI for structured extraction
+  crawl4ai_timeout: 30
+  
+  requests_timeout: 15  # Simple HTTP requests timeout
+
+# Provider-Specific Settings
+provider_settings:
+  harvester:
+    sources: "google,bing,yahoo"  # Comma-separated sources
+    rate_limit: 1
+    timeout: 60
+  
+  github:
+    max_repos: 10  # Maximum repos to check per user
+    timeout: 30
+    commit_depth: 20  # Number of commits to check per repo
+  
+  company_website:
+    use_playwright: true  # Use browser for JS-heavy sites
+    max_pages: 5  # Maximum team pages to check
+    timeout: 30
+  
+  nitter:
+    instances: 3  # Number of Nitter instances to try
+    max_profiles: 3  # Maximum profiles to check per person
+    timeout: 15
+  
+  email_patterns:
+    generate_patterns: 15  # Number of email patterns to generate
+    smtp_check: true  # Perform SMTP verification
+    catch_all_detection: true
+    smtp_timeout: 5
+    concurrent_checks: 3  # Check 3 emails at a time
+
+# API Keys (can be overridden by environment variables)
+api_keys:
+  github_token: ${GITHUB_TOKEN}
+  serpapi_key: ${SERPAPI_KEY}
+  apollo_key: ${APOLLO_API_KEY}
+  hunter_key: ${HUNTER_API_KEY}
+
+# Logging Settings
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  file: "logs/enrichment.log"
+  rotation: "10 MB"
+  retention: "30 days"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# Export Settings
+export:
+  csv_delimiter: ","
+  include_metadata: true
+  include_confidence_scores: true
+  include_sources: true
+
+# Resume/Retry Settings
+resume:
+  enabled: true
+  checkpoint_interval: 100  # Save state every N persons
+  retry_failed: true
+  max_retries: 3
+  retry_delay: 60  # Seconds
+
+# Performance Settings
+performance:
+  enable_caching: true
+  cache_ttl: 3600  # Seconds (1 hour)
+  max_memory_mb: 2048  # Maximum memory usage
+  cleanup_temp_files: true
+
