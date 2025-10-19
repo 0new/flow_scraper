@@ -18,31 +18,31 @@ logger = logging.getLogger(__name__)
 class BaseSearcher(ABC):
     """
     Abstract base class for search engines.
-    
+
     Searchers are independent, composable search implementations.
     Each searcher handles a specific search engine or strategy.
     """
-    
+
     name: str = "base_searcher"
-    
+
     @abstractmethod
     async def search(self, query: str, max_results: int = 10) -> List[str]:
         """
         Execute search and return list of URLs.
-        
+
         Args:
             query: Search query string
             max_results: Maximum number of results to return
-            
+
         Returns:
             List of URLs
         """
         pass
-    
+
     def is_available(self) -> bool:
         """
         Check if this searcher is available (e.g., API keys configured).
-        
+
         Returns:
             True if searcher can be used
         """
@@ -52,31 +52,31 @@ class BaseSearcher(ABC):
 class GoogleSearcher(BaseSearcher):
     """
     Google search implementation.
-    
+
     Uses Google Custom Search API if available, falls back to scraping.
-    
+
     Environment Variables:
         GOOGLE_API_KEY: Google Custom Search API key
         GOOGLE_CSE_ID: Google Custom Search Engine ID
     """
-    
+
     name = "google"
-    
+
     def __init__(self, api_key: str = None, cse_id: str = None):
         """
         Initialize Google searcher.
-        
+
         Args:
             api_key: Google API key (optional, defaults to env var)
             cse_id: Custom Search Engine ID (optional, defaults to env var)
         """
         self.api_key = api_key or os.getenv("GOOGLE_API_KEY")
         self.cse_id = cse_id or os.getenv("GOOGLE_CSE_ID")
-    
+
     def is_available(self) -> bool:
         """Check if Google API credentials are configured"""
         return bool(self.api_key and self.cse_id)
-    
+
     async def search(self, query: str, max_results: int = 10) -> List[str]:
         """
         Search Google using official Custom Search API or scraping fallback.
@@ -86,18 +86,21 @@ class GoogleSearcher(BaseSearcher):
             try:
                 return await self._search_api(query, max_results)
             except Exception as e:
-                logger.warning(f"Google API search failed: {e}, falling back to scraping")
-        
+                logger.warning(
+                    f"Google API search failed: {e}, falling back to scraping"
+                )
+
         # Fallback to scraping
         try:
             return await self._search_scraping(query, max_results)
         except Exception as e:
             logger.warning(f"Google search failed: {e}")
             return []
-    
+
     async def _search_api(self, query: str, max_results: int) -> List[str]:
         """Search using Google Custom Search API"""
         async with httpx.AsyncClient(timeout=15) as client:
+            print("making request")
             params = {
                 "key": self.api_key,
                 "cx": self.cse_id,
@@ -105,48 +108,45 @@ class GoogleSearcher(BaseSearcher):
                 "num": min(max_results, 10),  # API max is 10 per request
             }
             response = await client.get(
-                "https://www.googleapis.com/customsearch/v1",
-                params=params
+                "https://www.googleapis.com/customsearch/v1", params=params
             )
-            
+
             if response.status_code == 200:
                 data = response.json()
                 urls = []
-                
+
                 if "items" in data:
                     for item in data["items"]:
                         if "link" in item:
                             urls.append(item["link"])
-                
+
                 logger.debug(f"Google API search found {len(urls)} results")
                 return urls
             else:
                 raise Exception(f"Google API error: {response.status_code}")
-    
+
     async def _search_scraping(self, query: str, max_results: int) -> List[str]:
         """Fallback scraping method"""
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
         }
-        
+
         async with httpx.AsyncClient(timeout=10) as client:
             params = {"q": query, "num": max_results}
             response = await client.get(
-                "https://www.google.com/search",
-                params=params,
-                headers=headers
+                "https://www.google.com/search", params=params, headers=headers
             )
-        
+
         # Simple regex extraction
         urls = self._extract_urls_from_html(response.text)
         logger.debug(f"Google scraping found {len(urls)} results")
         return urls[:max_results]
-    
+
     @staticmethod
     def _extract_urls_from_html(html: str) -> List[str]:
         """Extract URLs from Google search HTML"""
         import re
-        
+
         # Very basic extraction - Google obfuscates heavily
         urls = re.findall(r'href="/url\?q=([^&]+)', html)
         urls = [url for url in urls if "http" in url]
@@ -156,22 +156,22 @@ class GoogleSearcher(BaseSearcher):
 class BingSearcher(BaseSearcher):
     """
     Bing search implementation.
-    
+
     Uses web scraping (more reliable than Google scraping).
     Could be extended to use Bing API if BING_API_KEY is available.
     """
-    
+
     name = "bing"
-    
+
     def __init__(self, api_key: str = None):
         """
         Initialize Bing searcher.
-        
+
         Args:
             api_key: Bing API key (optional, currently unused)
         """
         self.api_key = api_key or os.getenv("BING_API_KEY")
-    
+
     async def search(self, query: str, max_results: int = 10) -> List[str]:
         """
         Search Bing using web scraping.
@@ -180,28 +180,26 @@ class BingSearcher(BaseSearcher):
             headers = {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
             }
-            
+
             async with httpx.AsyncClient(timeout=10) as client:
                 params = {"q": query, "count": max_results}
                 response = await client.get(
-                    "https://www.bing.com/search",
-                    params=params,
-                    headers=headers
+                    "https://www.bing.com/search", params=params, headers=headers
                 )
-            
+
             urls = self._extract_urls_from_html(response.text)
             logger.debug(f"Bing search found {len(urls)} results")
             return urls[:max_results]
-        
+
         except Exception as e:
             logger.warning(f"Bing search failed: {e}")
             return []
-    
+
     @staticmethod
     def _extract_urls_from_html(html: str) -> List[str]:
         """Extract URLs from Bing search HTML"""
         import re
-        
+
         # Extract href attributes
         urls = re.findall(r'href="(https?://[^"]+)"', html)
         # Filter out Bing's own URLs
@@ -212,28 +210,28 @@ class BingSearcher(BaseSearcher):
 class SerpAPISearcher(BaseSearcher):
     """
     SerpAPI search implementation.
-    
+
     Uses SerpAPI service for reliable, official search results.
-    
+
     Environment Variables:
         SERPAPI_KEY: SerpAPI key
     """
-    
+
     name = "serpapi"
-    
+
     def __init__(self, api_key: str = None):
         """
         Initialize SerpAPI searcher.
-        
+
         Args:
             api_key: SerpAPI key (optional, defaults to env var)
         """
         self.api_key = api_key or os.getenv("SERPAPI_KEY")
-    
+
     def is_available(self) -> bool:
         """Check if SerpAPI key is configured"""
         return bool(self.api_key)
-    
+
     async def search(self, query: str, max_results: int = 10) -> List[str]:
         """
         Search using SerpAPI.
@@ -241,7 +239,7 @@ class SerpAPISearcher(BaseSearcher):
         if not self.api_key:
             logger.debug("SerpAPI key not available, skipping")
             return []
-        
+
         try:
             async with httpx.AsyncClient(timeout=10) as client:
                 params = {
@@ -250,22 +248,19 @@ class SerpAPISearcher(BaseSearcher):
                     "num": max_results,
                     "engine": "google",
                 }
-                response = await client.get(
-                    "https://serpapi.com/search",
-                    params=params
-                )
-            
+                response = await client.get("https://serpapi.com/search", params=params)
+
             data = response.json()
             urls = []
-            
+
             if "organic_results" in data:
                 for result in data["organic_results"][:max_results]:
                     if "link" in result:
                         urls.append(result["link"])
-            
+
             logger.debug(f"SerpAPI search found {len(urls)} results")
             return urls
-        
+
         except Exception as e:
             logger.warning(f"SerpAPI search failed: {e}")
             return []
@@ -274,17 +269,17 @@ class SerpAPISearcher(BaseSearcher):
 class MultiSearcher(BaseSearcher):
     """
     Multi-engine searcher.
-    
+
     Runs multiple searchers in parallel, deduplicates and merges results.
     This is the default behavior that matches the original SearchUtils.multi_search.
     """
-    
+
     name = "multi"
-    
+
     def __init__(self, engines: List[str] = None, searchers: List[BaseSearcher] = None):
         """
         Initialize multi-searcher.
-        
+
         Args:
             engines: List of engine names to use (e.g., ['google', 'bing'])
             searchers: List of searcher instances (alternative to engine names)
@@ -295,7 +290,7 @@ class MultiSearcher(BaseSearcher):
             # Default engines
             if engines is None:
                 engines = ["google", "bing"]
-            
+
             # Create searcher instances
             self.searchers = []
             for engine in engines:
@@ -305,39 +300,35 @@ class MultiSearcher(BaseSearcher):
                     self.searchers.append(BingSearcher())
                 elif engine == "serpapi":
                     self.searchers.append(SerpAPISearcher())
-    
+
     async def search(self, query: str, max_results: int = 10) -> List[str]:
         """
         Search across multiple engines in parallel, deduplicate results.
-        
+
         Args:
             query: Search query
             max_results: Results to fetch per engine
-            
+
         Returns:
             List of deduplicated URLs
         """
         # Run searches in parallel
-        tasks = [
-            searcher.search(query, max_results)
-            for searcher in self.searchers
-        ]
-        
+        tasks = [searcher.search(query, max_results) for searcher in self.searchers]
+
         try:
             results = await asyncio.wait_for(
-                asyncio.gather(*tasks, return_exceptions=True),
-                timeout=15
+                asyncio.gather(*tasks, return_exceptions=True), timeout=15
             )
         except asyncio.TimeoutError:
             logger.warning(f"Multi-search timeout for query: {query}")
             results = []
-        
+
         # Flatten and deduplicate
         all_urls = []
         for result in results:
             if isinstance(result, list):
                 all_urls.extend(result)
-        
+
         # Remove duplicates while preserving order
         seen = set()
         deduped = []
@@ -346,7 +337,8 @@ class MultiSearcher(BaseSearcher):
             if url_lower not in seen:
                 seen.add(url_lower)
                 deduped.append(url)
-        
-        logger.debug(f"Multi-search found {len(deduped)} deduplicated URLs from {len(self.searchers)} engines")
-        return deduped
 
+        logger.debug(
+            f"Multi-search found {len(deduped)} deduplicated URLs from {len(self.searchers)} engines"
+        )
+        return deduped
