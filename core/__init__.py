@@ -1,5 +1,5 @@
 from .models import Person, EnrichmentResult, AggregatedResult, EmailResult, SocialProfileResult
-from .base_provider import BaseProvider, BaseSearchScraper, BaseEngine
+from .base_provider import BaseProvider, BaseEngine
 from .orchestrator import Orchestrator
 from .validators import EmailValidator, ConfidenceScorer
 
@@ -10,7 +10,6 @@ __all__ = [
     'EmailResult',
     'SocialProfileResult',
     'BaseProvider',
-    'BaseSearchScraper',
     'BaseEngine',
     'Orchestrator',
     'EmailValidator',

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Example: Testing a custom scraper with mocks
+Example: Testing a custom scraper with mocks using the new Flow architecture
 
 This shows how to test scrapers without making real network calls,
-useful for unit testing and rapid iteration.
+useful for unit testing and rapid iteration. Now uses the new four-component
+architecture with BaseScraper and Flow orchestration.
 """
 
 import asyncio
@@ -14,37 +15,45 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from tests.test_utils import TestPerson, MockSearchUtils, MockEngine, run_scraper_test_async
-from core.base_provider import BaseSearchScraper
+from core.base_scraper import BaseScraper
+from core.flow.flow import Flow
+from core.registry import registry
 from utils.helpers import EmailExtractor
 
 
-class ExampleCustomScraper(BaseSearchScraper):
+class ExampleWebEmailScraper(BaseScraper):
     """
-    Example custom scraper that searches for person profiles
-    and extracts emails from the results.
+    Example web scraper that extracts emails from a list of URLs.
+    This is a simple scraper that only handles extraction - the Flow
+    handles the search logic.
     """
     
-    name = "example_custom"
-    description = "Example custom scraper"
-    tier = 5
-    data_types = ["email"]
+    name = "example_web_email"
+    description = "Extracts emails from a list of URLs"
+    type = "search_based"
     
-    def generate_queries(self, person):
-        """Generate search queries for this person"""
-        queries = []
+    async def _scrape(self, person, context):
+        """Extract emails from URLs provided in context"""
+        urls = context.get('urls', [])
+        if not urls:
+            return self.create_result()
         
-        if person.name and person.company:
-            queries.append(f'"{person.name}" "{person.company}" email')
-            queries.append(f'{person.name} {person.company} contact')
+        # Crawl the URLs provided by the flow's search step
+        from engines.requests_engine import RequestsEngine
+        engine = RequestsEngine()
+        html_data = {}
         
-        return queries
-    
-    async def extract(self, html_data, person):
-        """Extract emails from crawled HTML"""
+        for url in urls[:5]:  # Limit crawls
+            try:
+                html_data[url] = await engine.fetch(url)
+            except Exception:
+                pass  # Ignore failed crawls
+        
+        await engine.close()
+        
+        # Extract emails from HTML
         all_emails = []
-        
         for url, html in html_data.items():
-            # Extract emails from HTML
             emails = EmailExtractor.extract_emails(html)
             all_emails.extend(emails)
         
@@ -71,9 +80,9 @@ class ExampleCustomScraper(BaseSearchScraper):
 
 
 async def test_with_mocks():
-    """Test scraper with mocked search and crawl"""
+    """Test scraper with mocked search and crawl using Flow architecture"""
     print("\n" + "="*60)
-    print("TEST: Custom Scraper with Mocks")
+    print("TEST: Custom Scraper with Mocks (New Flow Architecture)")
     print("="*60)
     
     # Create test person
@@ -82,8 +91,15 @@ async def test_with_mocks():
         company="Acme Corp"
     )
     
-    # Create scraper
-    scraper = ExampleCustomScraper()
+    # Register the scraper
+    scraper = ExampleWebEmailScraper()
+    registry.register_scraper("example_web_email", scraper)
+    
+    # Create a Flow that replicates the old behavior
+    web_email_flow = (Flow("web-email-flow")
+        .search_with("multi", query_template='"{name}" "{company}" email')
+        .scrape_with(["example_web_email"])
+    )
     
     # Mock search results
     mock_search = MockSearchUtils({
@@ -128,35 +144,73 @@ async def test_with_mocks():
         '''
     })
     
-    # Replace scraper's search/crawl methods with mocks
-    original_search = scraper.search_all
-    original_crawl = scraper.crawl_all
+    # Mock the searcher in the flow
+    from core.flow.searchers import MultiSearcher
+    original_search = MultiSearcher.search
     
-    async def mock_search_all(queries):
-        urls = []
-        for query in queries:
-            results = await mock_search.multi_search(query)
-            urls.extend(results)
-        return list(set(urls))
+    # Track queries made
+    queries_made = []
     
-    async def mock_crawl_all(urls, max_urls=10):
-        results = {}
-        for url in urls[:max_urls]:
-            html = await mock_engine.fetch(url)
-            results[url] = html
-        return results
+    async def mock_search_method(self, query, max_results=10):
+        queries_made.append(query)
+        results = await mock_search.multi_search(query)
+        return results[:max_results]
     
-    scraper.search_all = mock_search_all
-    scraper.crawl_all = mock_crawl_all
+    MultiSearcher.search = mock_search_method
     
-    # Run test
-    result = await scraper.scrape(person)
+    # Mock the scraper's crawl method
+    original_scrape = scraper._scrape
+    
+    async def mock_scrape(person, context):
+        urls = context.get('urls', [])
+        if not urls:
+            return scraper.create_result()
+        
+        # Use mock engine for crawling
+        html_data = {}
+        for url in urls[:5]:
+            try:
+                html_data[url] = await mock_engine.fetch(url)
+            except Exception:
+                pass
+        
+        # Extract emails from HTML
+        all_emails = []
+        for url, html in html_data.items():
+            emails = EmailExtractor.extract_emails(html)
+            all_emails.extend(emails)
+        
+        # Deduplicate
+        all_emails = list(set(all_emails))
+        
+        # Create results
+        email_results = []
+        for email in all_emails[:5]:
+            email_results.append(
+                scraper.create_email_result(
+                    email=email,
+                    source=scraper.name,
+                    confidence=70.0
+                )
+            )
+        
+        confidence = 70.0 if email_results else 0.0
+        
+        return scraper.create_result(
+            emails=email_results,
+            confidence=confidence
+        )
+    
+    scraper._scrape = mock_scrape
+    
+    # Run test using Flow
+    result = await web_email_flow.execute(person)
     
     # Verify results
     print(f"\n📊 Results:")
     print(f"  Emails found: {len(result.emails)}")
     print(f"  Confidence: {result.confidence:.1f}%")
-    print(f"  Search queries made: {len(mock_search.queries_made)}")
+    print(f"  Search queries made: {len(queries_made)}")
     print(f"  URLs crawled: {len(mock_engine.fetched_urls)}")
     
     if result.emails:
@@ -167,13 +221,13 @@ async def test_with_mocks():
     # Assertions
     assert len(result.emails) > 0, "Should find emails from mocked HTML"
     assert 'john.doe@acme.com' in [e.email for e in result.emails], "Should find john.doe@acme.com"
-    assert len(mock_search.queries_made) == 2, "Should make 2 search queries"
+    assert len(queries_made) == 1, "Should make 1 search query"
     
     print(f"\n✅ All assertions passed!")
     
     # Restore original methods
-    scraper.search_all = original_search
-    scraper.crawl_all = original_crawl
+    MultiSearcher.search = original_search
+    scraper._scrape = original_scrape
 
 
 async def test_without_mocks():
@@ -189,22 +243,39 @@ async def test_without_mocks():
         company="Example Corp"
     )
     
-    scraper = ExampleCustomScraper()
+    # Register the scraper
+    scraper = ExampleWebEmailScraper()
+    registry.register_scraper("example_web_email", scraper)
+    
+    # Create a Flow that replicates the old behavior
+    web_email_flow = (Flow("web-email-flow")
+        .search_with("multi", query_template='"{name}" "{company}" email')
+        .scrape_with(["example_web_email"])
+    )
     
     # Run without mocks
-    result = await run_scraper_test_async(scraper, person, verbose=True)
+    result = await web_email_flow.execute(person)
     
     print(f"\nNote: Results depend on real search engines and may vary")
 
 
 async def test_quality_metrics():
-    """Test and report quality metrics"""
+    """Test and report quality metrics using Flow architecture"""
     print("\n" + "="*60)
-    print("TEST: Quality Metrics")
+    print("TEST: Quality Metrics (New Flow Architecture)")
     print("="*60)
     
     person = TestPerson.tech_founder()
-    scraper = ExampleCustomScraper()
+    
+    # Register the scraper
+    scraper = ExampleWebEmailScraper()
+    registry.register_scraper("example_web_email", scraper)
+    
+    # Create a Flow
+    web_email_flow = (Flow("web-email-flow")
+        .search_with("multi", query_template='"{name}" "{company}" email')
+        .scrape_with(["example_web_email"])
+    )
     
     # Mock with varying quality results
     mock_search = MockSearchUtils({
@@ -217,26 +288,63 @@ async def test_quality_metrics():
         'https://example.com/bad': 'No relevant content here'
     })
     
-    # Replace methods
-    async def mock_search_all(queries):
-        urls = []
-        for query in queries:
-            results = await mock_search.multi_search(query)
-            urls.extend(results)
-        return list(set(urls))
+    # Mock the searcher in the flow
+    from core.flow.searchers import MultiSearcher
+    original_search = MultiSearcher.search
     
-    async def mock_crawl_all(urls, max_urls=10):
-        results = {}
-        for url in urls[:max_urls]:
-            html = await mock_engine.fetch(url)
-            results[url] = html
-        return results
+    async def mock_search_method(self, query, max_results=10):
+        results = await mock_search.multi_search(query)
+        return results[:max_results]
     
-    scraper.search_all = mock_search_all
-    scraper.crawl_all = mock_crawl_all
+    MultiSearcher.search = mock_search_method
     
-    # Run
-    result = await scraper.scrape(person)
+    # Mock the scraper's crawl method
+    original_scrape = scraper._scrape
+    
+    async def mock_scrape(person, context):
+        urls = context.get('urls', [])
+        if not urls:
+            return scraper.create_result()
+        
+        # Use mock engine for crawling
+        html_data = {}
+        for url in urls[:5]:
+            try:
+                html_data[url] = await mock_engine.fetch(url)
+            except Exception:
+                pass
+        
+        # Extract emails from HTML
+        all_emails = []
+        for url, html in html_data.items():
+            emails = EmailExtractor.extract_emails(html)
+            all_emails.extend(emails)
+        
+        # Deduplicate
+        all_emails = list(set(all_emails))
+        
+        # Create results
+        email_results = []
+        for email in all_emails[:5]:
+            email_results.append(
+                scraper.create_email_result(
+                    email=email,
+                    source=scraper.name,
+                    confidence=70.0
+                )
+            )
+        
+        confidence = 70.0 if email_results else 0.0
+        
+        return scraper.create_result(
+            emails=email_results,
+            confidence=confidence
+        )
+    
+    scraper._scrape = mock_scrape
+    
+    # Run using Flow
+    result = await web_email_flow.execute(person)
     
     # Calculate metrics
     print(f"\n📈 Quality Metrics:")
@@ -256,12 +364,16 @@ async def test_quality_metrics():
             print(f"  ✓ GOOD quality")
         else:
             print(f"  ⚠️  FAIR quality")
+    
+    # Restore original methods
+    MultiSearcher.search = original_search
+    scraper._scrape = original_scrape
 
 
 async def main():
     """Run all tests"""
     print("\n" + "🧪 " + "="*58)
-    print("TESTING CUSTOM SCRAPER WITH MOCKS")
+    print("TESTING CUSTOM SCRAPER WITH NEW FLOW ARCHITECTURE")
     print("="*60)
     
     await test_with_mocks()
@@ -274,10 +386,13 @@ async def main():
     print("✅ All tests completed")
     print("="*60)
     print("\nKey Takeaways:")
-    print("  1. Mocks let you test without network calls")
-    print("  2. You can verify exact behavior with assertions")
-    print("  3. Fast iteration - no waiting for real scrapers")
-    print("  4. Test edge cases easily with controlled data")
+    print("  1. New Flow architecture separates search and scrape logic")
+    print("  2. Scrapers are simpler - they only handle extraction")
+    print("  3. Flow orchestrates search → scrape workflow")
+    print("  4. Mocks let you test without network calls")
+    print("  5. You can verify exact behavior with assertions")
+    print("  6. Fast iteration - no waiting for real scrapers")
+    print("  7. Test edge cases easily with controlled data")
     print("="*60 + "\n")
 
 

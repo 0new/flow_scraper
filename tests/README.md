@@ -1,24 +1,31 @@
-# Testing Guide - Scraper Quality Testing
+# Testing Guide - Component Quality Testing
 
-This directory contains utilities and examples for testing individual scrapers and search strategies **without running the full orchestrator**.
+This directory contains utilities and examples for testing individual components and flows **without running the full orchestrator**.
 
-## Why Test Individual Scrapers?
+## Why Test Individual Components?
 
-1. **Fast Iteration**: Test scrapers in seconds, not minutes
-2. **Quality Assessment**: Evaluate scraping quality before deploying
-3. **Strategy Comparison**: Compare different scrapers on the same data
-4. **Debug Easily**: Isolate issues to specific scrapers
+1. **Fast Iteration**: Test components in seconds, not minutes
+2. **Quality Assessment**: Evaluate component quality before deploying
+3. **Strategy Comparison**: Compare different components on the same data
+4. **Debug Easily**: Isolate issues to specific components
 5. **No Database Required**: Test without orchestrator or database setup
+6. **Architectural Clarity**: Test the new four-component architecture (Generator, Searcher, Scraper, Validator)
 
 ## Quick Start
 
 ### 1. CLI Testing (Easiest)
 
-Test any scraper from the command line:
+Test any component from the command line:
 
 ```bash
 # Test individual scraper
 python main.py test-scraper github --name "Elon Musk" --company "Tesla"
+
+# Test searcher component
+python main.py test-search-quality multi --name "John Doe" --company "Acme Corp"
+
+# Test extraction component
+python main.py test-extraction github --url "https://github.com/user"
 
 # Test search functionality
 python main.py test-search "John Doe Acme Corp email"
@@ -31,14 +38,23 @@ python main.py compare-scrapers --name "Jane Smith" --company "TechStart"
 
 ```python
 from tests.test_utils import TestPerson, run_scraper_test
-from providers.scrapers.github import GitHubProvider
+from core.flow.flow import Flow
+from core.registry import registry
 
 # Create test person
 person = TestPerson.tech_founder()
 
-# Test scraper
+# Test with Flow (recommended)
+flow = (Flow("test-flow")
+    .search_with("multi", query_template='"{name}" "{company}" email')
+    .scrape_with(["github"])
+)
+result = await flow.execute(person)
+
+# Or test individual scraper
+from providers.scrapers.github import GitHubProvider
 scraper = GitHubProvider()
-result = run_scraper_test(scraper, person)
+result = await scraper.scrape(person, {})
 
 # Check results
 print(f"Found {len(result.emails)} emails")
@@ -50,7 +66,7 @@ print(f"Found {len(result.emails)} emails")
 # Test GitHub scraper
 python tests/examples/test_github_scraper.py
 
-# Test custom scraper with mocks
+# Test custom scraper with mocks (new Flow architecture)
 python tests/examples/test_custom_scraper.py
 
 # Compare scrapers
@@ -136,7 +152,6 @@ Options:
 
 Examples:
   python main.py test-scraper github --name "Linus Torvalds" --company "Linux"
-  python main.py test-scraper email_patterns --company "Microsoft"
   python main.py test-scraper harvester --name "Jane Smith"
 ```
 
@@ -145,8 +160,53 @@ Available scrapers:
 - `harvester` - theHarvester OSINT aggregation
 - `company_website` - Company website team pages
 - `nitter` - Twitter/Nitter scraping
-- `email_patterns` - Email pattern inference + SMTP
+- `apollo` - Apollo.io API
+- `linkedin_profile` - LinkedIn profile scraping
 - Any custom scrapers in `providers/custom/`
+
+### test-search-quality
+
+Test searcher component quality (NEW):
+
+```bash
+python main.py test-search-quality <searcher_name> [OPTIONS]
+
+Options:
+  --name TEXT           Person name (default: John Doe)
+  --company TEXT        Company name (default: Acme Corp)
+  --title TEXT          Job title (default: Software Engineer)
+  --query-template TEXT Query template (default: "{name}" "{company}" email)
+
+Examples:
+  python main.py test-search-quality multi --name "Elon Musk" --company "Tesla"
+  python main.py test-search-quality google --name "Jane Smith" --company "TechStart"
+  python main.py test-search-quality bing --query-template "{name} {company} contact"
+```
+
+Available searchers:
+- `google` - Google Search API
+- `bing` - Bing Search API
+- `serpapi` - SerpAPI service
+- `multi` - Multiple search engines combined
+
+### test-extraction
+
+Test scraper component extraction logic (NEW):
+
+```bash
+python main.py test-extraction <scraper_name> [OPTIONS]
+
+Options:
+  --url TEXT         URL to fetch and extract from
+  --html-file TEXT   HTML file to extract from
+  --name TEXT        Person name (default: John Doe)
+  --company TEXT     Company name (default: Acme Corp)
+  --title TEXT       Job title (default: Software Engineer)
+
+Examples:
+  python main.py test-extraction github --url "https://github.com/user"
+  python main.py test-extraction harvester --html-file "test_page.html"
+```
 
 ### test-search
 
@@ -182,27 +242,29 @@ Example:
 
 ## Component-Level Testing
 
-Test search and extraction independently for rapid iteration:
+Test individual components independently for rapid iteration in the new Flow architecture:
 
 ### test-search-quality
 
-Test just the search query generation and URL quality:
+Test just the searcher component and URL quality:
 
 ```bash
-python main.py test-search-quality <scraper_name> [OPTIONS]
+python main.py test-search-quality <searcher_name> [OPTIONS]
 
 Options:
-  --name TEXT       Person name (default: John Doe)
-  --company TEXT    Company name (default: Acme Corp)
-  --title TEXT      Job title (default: Software Engineer)
+  --name TEXT           Person name (default: John Doe)
+  --company TEXT        Company name (default: Acme Corp)
+  --title TEXT          Job title (default: Software Engineer)
+  --query-template TEXT Query template (default: "{name}" "{company}" email)
 
 Examples:
-  python main.py test-search-quality angellist --name "Elon Musk" --company "Tesla"
-  python main.py test-search-quality my_scraper --name "Jane Smith" --company "TechStart"
+  python main.py test-search-quality multi --name "Elon Musk" --company "Tesla"
+  python main.py test-search-quality google --name "Jane Smith" --company "TechStart"
+  python main.py test-search-quality bing --query-template "{name} {company} contact"
 ```
 
 Shows:
-- Queries generated by the scraper
+- Query generated from template
 - URLs found from search
 - Relevance scores for each URL
 - Quality analysis (high/low quality URL counts)
@@ -210,11 +272,12 @@ Shows:
 **Use this to:**
 - Verify search queries are specific enough
 - Check if URLs look relevant before extracting
-- Iterate on query generation without running full scraper
+- Test different search engines
+- Iterate on query templates without running full flow
 
 ### test-extraction
 
-Test just the extraction logic with a URL or HTML file:
+Test just the scraper component extraction logic:
 
 ```bash
 python main.py test-extraction <scraper_name> [OPTIONS]
@@ -227,42 +290,46 @@ Options:
   --title TEXT       Job title (default: Software Engineer)
 
 Examples:
-  python main.py test-extraction angellist --url "https://angel.co/company/example"
-  python main.py test-extraction my_scraper --html-file "test_page.html"
+  python main.py test-extraction github --url "https://github.com/user"
+  python main.py test-extraction harvester --html-file "test_page.html"
 ```
 
 Shows:
 - Emails extracted
-- Twitter handles extracted
+- Social profiles extracted
 - Confidence scores
 - Quality assessment
 
 **Use this to:**
 - Test extraction logic on known good pages
-- Debug regex/parsing without running searches
+- Debug extraction without running searches
 - Save HTML samples for repeatable testing
+- Test scrapers with specific URLs or HTML content
 
 ### Component Testing Workflow
 
-**Iterate 10x faster by testing components separately:**
+**Iterate 10x faster by testing components separately in the new Flow architecture:**
 
 ```bash
-# 1. Test search quality first
-python main.py test-search-quality my_scraper --name "Real Person" --company "Real Co"
+# 1. Test searcher component first
+python main.py test-search-quality multi --name "Real Person" --company "Real Co"
 
 # Check: Are queries specific? Do URLs look relevant?
 
-# 2. Fix queries in your scraper's generate_queries()
-
-# 3. Test extraction on a good URL
-python main.py test-extraction my_scraper --url "https://company.com/team"
+# 2. Test extraction on a good URL
+python main.py test-extraction github --url "https://github.com/user"
 
 # Check: Did it extract correctly? Is confidence scoring working?
 
-# 4. Fix extraction in your scraper's extract()
+# 3. Test full flow with Flow
+python main.py test-scraper github --name "Real Person" --company "Real Co"
 
-# 5. Test full flow
-python main.py test-scraper my_scraper --name "Real Person" --company "Real Co"
+# Or create custom Flow in Python:
+# flow = (Flow("my-flow")
+#     .search_with("multi", query_template='"{name}" "{company}" email')
+#     .scrape_with(["github"])
+# )
+# result = await flow.execute(person)
 ```
 
 **Benefits:**
@@ -271,24 +338,39 @@ python main.py test-scraper my_scraper --name "Real Person" --company "Real Co"
 - Fix extraction without running search
 - Save HTML files for repeatable tests
 - Much faster iteration (seconds vs minutes)
+- Clear separation of concerns
+- Easy to mix and match components
 
 ## Example Workflows
 
 ### 1. Test New Scraper Strategy
 
 ```bash
-# 1. Create your scraper in providers/custom/my_scraper.py
+# 1. Create your scraper in providers/custom/my_scraper.py (inherits from BaseScraper)
 # 2. Test it immediately
 python main.py test-scraper my_scraper --name "Real Person" --company "Real Company"
 
-# 3. Compare with existing scrapers
+# 3. Test with custom Flow
+# In Python:
+# flow = (Flow("my-flow")
+#     .search_with("multi", query_template='"{name}" "{company}" email')
+#     .scrape_with(["my_scraper"])
+# )
+# result = await flow.execute(person)
+
+# 4. Compare with existing scrapers
 python main.py compare-scrapers --name "Real Person" --company "Real Company"
 ```
 
 ### 2. Optimize Search Queries
 
 ```bash
-# Test different query variations
+# Test different query variations with searcher component
+python main.py test-search-quality multi --query-template '"{name}" "{company}" email'
+python main.py test-search-quality multi --query-template '"{name}" site:{company} email'
+python main.py test-search-quality multi --query-template '"{company}" "{name}" contact'
+
+# Or test raw search functionality
 python main.py test-search "John Doe Acme Corp email"
 python main.py test-search "John Doe site:acme.com email"
 python main.py test-search "Acme Corp John Doe contact"
@@ -300,8 +382,8 @@ python main.py test-search "Acme Corp John Doe contact"
 
 ```python
 from tests.test_utils import TestPerson, compare_scrapers
-from providers.scrapers.github import GitHubProvider
-from providers.scrapers.harvester import HarvesterProvider
+from core.flow.flow import Flow
+from core.registry import registry
 
 # Test on multiple personas
 personas = [
@@ -310,18 +392,32 @@ personas = [
     TestPerson.engineer()
 ]
 
-scrapers = [GitHubProvider(), HarvesterProvider()]
+# Test with Flow
+flow = (Flow("quality-test")
+    .search_with("multi", query_template='"{name}" "{company}" email')
+    .scrape_with(["github", "harvester"])
+)
 
+for persona in personas:
+    print(f"\nTesting: {persona.name}")
+    result = await flow.execute(persona)
+    # Analyze results
+
+# Or test individual scrapers
+scrapers = [GitHubProvider(), HarvesterProvider()]
 for persona in personas:
     print(f"\nTesting: {persona.name}")
     results = compare_scrapers(scrapers, persona)
     # Analyze which scraper works best for each persona
 ```
 
-### 4. Unit Testing with Mocks
+### 4. Unit Testing with Mocks (New Flow Architecture)
 
 ```python
 # See tests/examples/test_custom_scraper.py for full example
+
+from core.flow.flow import Flow
+from core.registry import registry
 
 # Create mock data
 mock_search = MockSearchUtils({
@@ -332,12 +428,21 @@ mock_engine = MockEngine({
     "url1": "<html>email@example.com</html>"
 })
 
-# Replace scraper methods
-scraper.search_all = lambda q: mock_search.multi_search(q)
-scraper.crawl_all = lambda urls: mock_engine.fetch(urls[0])
+# Register scraper
+scraper = ExampleWebEmailScraper()
+registry.register_scraper("example_web_email", scraper)
+
+# Create Flow
+flow = (Flow("test-flow")
+    .search_with("multi", query_template='"{name}" "{company}" email')
+    .scrape_with(["example_web_email"])
+)
+
+# Mock the searcher and scraper methods
+# (See test_custom_scraper.py for full implementation)
 
 # Test - no real network calls!
-result = await scraper.scrape(person)
+result = await flow.execute(person)
 
 # Verify behavior
 assert len(result.emails) > 0
@@ -350,15 +455,25 @@ assert len(result.emails) > 0
 ```python
 # tests/examples/test_github_scraper.py
 from tests.test_utils import TestPerson, run_scraper_test
-from providers.scrapers.github import GitHubProvider
+from core.flow.flow import Flow
+from core.registry import registry
 
 person = TestPerson.create(
     name="Linus Torvalds",
     company="Linux Foundation"
 )
 
+# Test with Flow (recommended)
+flow = (Flow("github-test")
+    .search_with("multi", query_template='"{name}" "{company}" email')
+    .scrape_with(["github"])
+)
+result = await flow.execute(person)
+
+# Or test individual scraper
+from providers.scrapers.github import GitHubProvider
 scraper = GitHubProvider()
-result = run_scraper_test(scraper, person)
+result = await scraper.scrape(person, {})
 
 # Quality checks
 if result.emails:
@@ -366,11 +481,13 @@ if result.emails:
     print(f"Average confidence: {avg_confidence:.1f}%")
 ```
 
-### Mock-Based Test
+### Mock-Based Test (New Flow Architecture)
 
 ```python
 # tests/examples/test_custom_scraper.py
 from tests.test_utils import TestPerson, MockSearchUtils, MockEngine
+from core.flow.flow import Flow
+from core.registry import registry
 
 # Create mocks with controlled data
 mock_search = MockSearchUtils({
@@ -381,7 +498,16 @@ mock_engine = MockEngine({
     "https://example.com": "Contact: john@example.com"
 })
 
-# Test scraper with mocks (no network calls)
+# Register scraper and create Flow
+scraper = ExampleWebEmailScraper()
+registry.register_scraper("example_web_email", scraper)
+
+flow = (Flow("test-flow")
+    .search_with("multi", query_template='"{name}" "{company}" email')
+    .scrape_with(["example_web_email"])
+)
+
+# Test with mocks (no network calls)
 # See full example in test_custom_scraper.py
 ```
 
@@ -514,12 +640,21 @@ done
 # 5-10 minutes per test
 ```
 
-**New Way (Fast):**
+**New Way (Fast) - Flow Architecture:**
 ```bash
-# Test scraper directly
+# Test individual components
+python main.py test-search-quality multi --name "Person" --company "Co"
+python main.py test-extraction github --url "https://github.com/user"
 python main.py test-scraper github --name "Person" --company "Co"
+
+# Or create custom Flows in Python
+# flow = (Flow("my-flow")
+#     .search_with("multi", query_template='"{name}" "{company}" email')
+#     .scrape_with(["github"])
+# )
+# result = await flow.execute(person)
 # 10-30 seconds per test
 ```
 
-This enables **10-100x faster iteration** for developing and optimizing scrapers.
+This enables **10-100x faster iteration** for developing and optimizing components in the new four-component architecture (Generator, Searcher, Scraper, Validator).
 

@@ -761,55 +761,46 @@ def compare_scrapers(name: str, company: str):
 
 
 @cli.command()
-@click.argument('scraper_name')
+@click.argument('searcher_name')
 @click.option('--name', default='John Doe', help='Person name')
 @click.option('--company', default='Acme Corp', help='Company name')
 @click.option('--title', default='Software Engineer', help='Job title')
-def test_search_quality(scraper_name: str, name: str, company: str, title: str):
-    """Test scraper's search query quality
+@click.option('--query-template', default='"{name}" "{company}" email', help='Query template')
+def test_search_quality(searcher_name: str, name: str, company: str, title: str, query_template: str):
+    """Test searcher component quality in the new Flow architecture
     
-    Shows queries generated, URLs found, and relevance scores.
+    Shows query generated, URLs found, and relevance scores.
+    This replaces the old test-search-quality command.
     
     Examples:
-        python main.py test-search-quality angellist --name "Elon Musk" --company "Tesla"
-        python main.py test-search-quality my_scraper --name "Jane Smith" --company "TechStart"
+        python main.py test-search-quality multi --name "Elon Musk" --company "Tesla"
+        python main.py test-search-quality google --name "Jane Smith" --company "TechStart"
+        python main.py test-search-quality bing --query-template "{name} {company} contact"
     """
     
     async def _test_search_quality():
         try:
-            click.echo(f"\n🔍 Loading scraper: {scraper_name}...")
+            click.echo(f"\n🔍 Loading searcher: {searcher_name}...")
             
-            # Import scrapers
-            scrapers = {}
+            # Create searcher
+            from core.flow.searchers import GoogleSearcher, BingSearcher, SerpAPISearcher, MultiSearcher
             
-            # Try to load custom scrapers
-            try:
-                from utils.discovery import ProviderDiscovery
-                custom = ProviderDiscovery.discover_providers('providers/custom')
-                for custom_name, provider_class in custom.items():
-                    try:
-                        scrapers[custom_name] = provider_class()
-                    except Exception as e:
-                        logger.debug(f"Could not instantiate {custom_name}: {e}")
-            except Exception as e:
-                logger.debug(f"Could not load custom providers: {e}")
+            searchers = {
+                'google': GoogleSearcher(),
+                'bing': BingSearcher(),
+                'serpapi': SerpAPISearcher(),
+                'multi': MultiSearcher()
+            }
             
-            if scraper_name not in scrapers:
-                click.echo(f"❌ Scraper '{scraper_name}' not found or not a search-based scraper")
-                click.echo(f"\n📋 Available search-based scrapers:")
-                for available_name in sorted(scrapers.keys()):
+            if searcher_name not in searchers:
+                click.echo(f"❌ Searcher '{searcher_name}' not found")
+                click.echo(f"\n📋 Available searchers:")
+                for available_name in sorted(searchers.keys()):
                     click.echo(f"  - {available_name}")
                 sys.exit(1)
                 return
             
-            scraper = scrapers[scraper_name]
-            
-            # Check if scraper supports search quality testing
-            if not hasattr(scraper, 'test_search_quality'):
-                click.echo(f"❌ Scraper '{scraper_name}' does not support search quality testing")
-                click.echo(f"   (It must inherit from BaseSearchScraper)")
-                sys.exit(1)
-                return
+            searcher = searchers[searcher_name]
             
             # Create test person
             person = Person(
@@ -819,56 +810,74 @@ def test_search_quality(scraper_name: str, name: str, company: str, title: str):
                 title=title
             )
             
+            # Build query from template
+            query = query_template
+            query = query.replace("{name}", person.name or "")
+            query = query.replace("{company}", person.company or "")
+            query = query.replace("{title}", person.title or "")
+            query = query.replace("{location}", person.location or "")
+            query = query.strip()
+            
             click.echo(f"\n{'='*60}")
-            click.echo(f"🔍 Testing Search Quality: {scraper_name}")
+            click.echo(f"🔍 Testing Search Quality: {searcher_name}")
             click.echo(f"{'='*60}")
             click.echo(f"Person: {name} @ {company}")
             click.echo(f"Title: {title}")
+            click.echo(f"Query: {query}")
             click.echo("-" * 60)
             
-            # Run search quality test
-            result = await scraper.test_search_quality(person)
+            # Run search
+            click.echo(f"\n⏳ Searching...")
+            urls = await searcher.search(query, max_results=10)
+            
+            # Score URL relevance
+            from utils.search import SearchUtils
+            scored_urls = SearchUtils.score_urls(urls, person=person)
             
             # Display results
-            click.echo(f"\n📝 QUERIES GENERATED ({len(result['queries'])}):")
-            for i, query in enumerate(result['queries'], 1):
-                click.echo(f"  {i}. {query}")
+            click.echo(f"\n📝 QUERY GENERATED:")
+            click.echo(f"  {query}")
             
-            click.echo(f"\n🔗 URLS FOUND ({len(result['urls'])}):")
-            click.echo(f"  Total URLs: {result['analysis']['total_urls']}")
-            click.echo(f"  High Quality (>50): {result['analysis']['high_quality']}")
-            click.echo(f"  Low Quality (<20): {result['analysis']['low_quality']}")
-            click.echo(f"  Average Score: {result['analysis']['avg_score']:.1f}")
+            click.echo(f"\n🔗 URLS FOUND ({len(urls)}):")
+            click.echo(f"  Total URLs: {len(urls)}")
+            high_quality = sum(1 for _, s in scored_urls if s > 50)
+            low_quality = sum(1 for _, s in scored_urls if s < 20)
+            avg_score = sum(s for _, s in scored_urls) / len(scored_urls) if scored_urls else 0
+            click.echo(f"  High Quality (>50): {high_quality}")
+            click.echo(f"  Low Quality (<20): {low_quality}")
+            click.echo(f"  Average Score: {avg_score:.1f}")
             
             click.echo(f"\n📊 TOP 10 URLS (by relevance score):")
-            for i, (url, score) in enumerate(result['url_scores'][:10], 1):
+            for i, (url, score) in enumerate(scored_urls[:10], 1):
                 quality = "🟢" if score > 50 else "🟡" if score > 20 else "🔴"
                 click.echo(f"  {i}. {quality} [{score:.0f}] {url}")
             
-            if len(result['url_scores']) > 10:
-                click.echo(f"  ... and {len(result['url_scores']) - 10} more URLs")
+            if len(scored_urls) > 10:
+                click.echo(f"  ... and {len(scored_urls) - 10} more URLs")
             
             # Quality summary
             click.echo(f"\n{'='*60}")
             click.echo(f"💡 QUALITY ASSESSMENT:")
             
-            if result['analysis']['total_urls'] == 0:
-                click.echo(f"  ⚠️  No URLs found - check search queries or API configuration")
-            elif result['analysis']['avg_score'] > 40:
+            if len(urls) == 0:
+                click.echo(f"  ⚠️  No URLs found - check query or API configuration")
+            elif avg_score > 40:
                 click.echo(f"  ✅ Good search quality - URLs are relevant")
-            elif result['analysis']['avg_score'] > 20:
+            elif avg_score > 20:
                 click.echo(f"  ⚠️  Medium search quality - some URLs may not be relevant")
             else:
                 click.echo(f"  ❌ Poor search quality - most URLs appear irrelevant")
             
-            if result['analysis']['high_quality'] > 0:
-                click.echo(f"  ✓ Found {result['analysis']['high_quality']} high-quality URLs")
+            if high_quality > 0:
+                click.echo(f"  ✓ Found {high_quality} high-quality URLs")
             
             click.echo(f"\n💡 NEXT STEPS:")
-            click.echo(f"  1. Review queries - are they specific enough?")
+            click.echo(f"  1. Review query - is it specific enough?")
             click.echo(f"  2. Check URL quality - do they look relevant?")
             click.echo(f"  3. Test extraction on top URLs:")
-            click.echo(f"     python main.py test-extraction {scraper_name} --url \"<url>\"")
+            click.echo(f"     python main.py test-extraction <scraper_name> --url \"<url>\"")
+            click.echo(f"  4. Test full flow:")
+            click.echo(f"     python main.py test-scraper <scraper_name> --name \"{name}\" --company \"{company}\"")
             click.echo(f"{'='*60}\n")
         
         except Exception as e:
@@ -889,13 +898,14 @@ def test_search_quality(scraper_name: str, name: str, company: str, title: str):
 @click.option('--company', default='Acme Corp', help='Company name')
 @click.option('--title', default='Software Engineer', help='Job title')
 def test_extraction(scraper_name: str, url: str, html_file: str, name: str, company: str, title: str):
-    """Test scraper's extraction logic independently
+    """Test scraper component extraction logic independently in the new Flow architecture
     
     Provide either --url or --html-file to test extraction.
+    This replaces the old test-extraction command.
     
     Examples:
-        python main.py test-extraction angellist --url "https://angel.co/company/example"
-        python main.py test-extraction my_scraper --html-file "test_page.html"
+        python main.py test-extraction github --url "https://github.com/user"
+        python main.py test-extraction harvester --html-file "test_page.html"
     """
     
     async def _test_extraction():
@@ -907,35 +917,67 @@ def test_extraction(scraper_name: str, url: str, html_file: str, name: str, comp
             
             click.echo(f"\n🔍 Loading scraper: {scraper_name}...")
             
-            # Import scrapers
-            scrapers = {}
+            # Register scrapers in the new architecture
+            try:
+                from providers.scrapers.github import GitHubProvider
+                registry.register_scraper("github", GitHubProvider())
+            except Exception:
+                pass
             
-            # Try to load custom scrapers
+            try:
+                from providers.scrapers.harvester import HarvesterProvider
+                registry.register_scraper("harvester", HarvesterProvider())
+            except Exception:
+                pass
+            
+            try:
+                from providers.scrapers.company_website import CompanyWebsiteProvider
+                registry.register_scraper("company_website", CompanyWebsiteProvider())
+            except Exception:
+                pass
+            
+            try:
+                from providers.scrapers.nitter import NitterProvider
+                registry.register_scraper("nitter", NitterProvider())
+            except Exception:
+                pass
+            
+            try:
+                from providers.scrapers.apollo import ApolloScraper
+                registry.register_scraper("apollo", ApolloScraper())
+            except Exception:
+                pass
+            
+            try:
+                from providers.scrapers.apify_linkedin import ApifyLinkedInScraper
+                registry.register_scraper("apify_linkedin", ApifyLinkedInScraper())
+            except Exception:
+                pass
+            
+            try:
+                from providers.scrapers.linkedin_profile import LinkedInProfileScraper
+                registry.register_scraper("linkedin_profile", LinkedInProfileScraper())
+            except Exception:
+                pass
+            
+            # Load custom scrapers
             try:
                 from utils.discovery import ProviderDiscovery
                 custom = ProviderDiscovery.discover_providers('providers/custom')
                 for custom_name, provider_class in custom.items():
                     try:
-                        scrapers[custom_name] = provider_class()
+                        registry.register_scraper(custom_name, provider_class())
                     except Exception as e:
                         logger.debug(f"Could not instantiate {custom_name}: {e}")
             except Exception as e:
                 logger.debug(f"Could not load custom providers: {e}")
             
-            if scraper_name not in scrapers:
-                click.echo(f"❌ Scraper '{scraper_name}' not found or not a search-based scraper")
-                click.echo(f"\n📋 Available search-based scrapers:")
-                for available_name in sorted(scrapers.keys()):
+            scraper = registry.get_scraper(scraper_name)
+            if not scraper:
+                click.echo(f"❌ Scraper '{scraper_name}' not found")
+                click.echo(f"\n📋 Available scrapers:")
+                for available_name in registry.list_scrapers():
                     click.echo(f"  - {available_name}")
-                sys.exit(1)
-                return
-            
-            scraper = scrapers[scraper_name]
-            
-            # Check if scraper supports extraction testing
-            if not hasattr(scraper, 'test_extraction'):
-                click.echo(f"❌ Scraper '{scraper_name}' does not support extraction testing")
-                click.echo(f"   (It must inherit from BaseSearchScraper)")
                 sys.exit(1)
                 return
             
@@ -953,12 +995,15 @@ def test_extraction(scraper_name: str, url: str, html_file: str, name: str, comp
             click.echo(f"Person: {name} @ {company}")
             click.echo(f"Title: {title}")
             
+            # Prepare context
+            context = {}
+            
             # Load content
             if url:
                 click.echo(f"Source: {url}")
                 click.echo("-" * 60)
                 click.echo(f"\n⏳ Fetching and extracting...")
-                result = await scraper.test_extraction(url, person, is_url=True)
+                context['urls'] = [url]
             else:
                 click.echo(f"Source: {html_file}")
                 click.echo("-" * 60)
@@ -975,7 +1020,10 @@ def test_extraction(scraper_name: str, url: str, html_file: str, name: str, comp
                     html_content = f.read()
                 
                 click.echo(f"\n⏳ Extracting from HTML...")
-                result = await scraper.test_extraction(html_content, person, is_url=False)
+                context['html_content'] = html_content
+            
+            # Run scraper with context
+            result = await scraper.scrape(person, context)
             
             # Display results
             click.echo(f"\n📊 EXTRACTION RESULTS:")
@@ -1021,8 +1069,10 @@ def test_extraction(scraper_name: str, url: str, html_file: str, name: str, comp
                 click.echo(f"  ⚠️  No data extracted")
                 click.echo(f"\n💡 DEBUGGING TIPS:")
                 click.echo(f"  1. Check if the HTML contains the expected data")
-                click.echo(f"  2. Review extraction regex/parsing in scraper's extract() method")
+                click.echo(f"  2. Review extraction logic in scraper's _scrape() method")
                 click.echo(f"  3. Test with a different URL or HTML file")
+                click.echo(f"  4. Test full flow:")
+                click.echo(f"     python main.py test-scraper {scraper_name} --name \"{name}\" --company \"{company}\"")
             
             click.echo(f"{'='*60}\n")
         
