@@ -59,13 +59,13 @@ class Flow:
         
         # Component references
         self._generators: List[str] = []
-        self._searcher: Optional[BaseSearcher] = None
+        self._searchers: List[BaseSearcher] = []
         self._scrapers: List[str] = []
         self._validators: List[str] = []
         
-        # Configuration
-        self._query_template: Optional[str] = None
-        self._max_results: int = 10
+        # Configuration for multiple searches
+        self._query_templates: List[str] = []
+        self._max_results_list: List[int] = []
         self._max_urls_to_crawl: int = 10
         self._min_confidence: float = 0.5
     
@@ -108,22 +108,25 @@ class Flow:
             Self for chaining
         """
         # Create searcher instance if string name provided
+        searcher_instance = None
         if isinstance(searcher, str):
             if searcher == "google":
-                self._searcher = GoogleSearcher()
+                searcher_instance = GoogleSearcher()
             elif searcher == "bing":
-                self._searcher = BingSearcher()
+                searcher_instance = BingSearcher()
             elif searcher == "serpapi":
-                self._searcher = SerpAPISearcher()
+                searcher_instance = SerpAPISearcher()
             elif searcher == "multi":
-                self._searcher = MultiSearcher()
+                searcher_instance = MultiSearcher()
             else:
                 raise ValueError(f"Unknown searcher: {searcher}")
         else:
-            self._searcher = searcher
+            searcher_instance = searcher
         
-        self._query_template = query_template
-        self._max_results = max_results
+        # Append to lists for chaining
+        self._searchers.append(searcher_instance)
+        self._query_templates.append(query_template)
+        self._max_results_list.append(max_results)
         
         self.steps.append(FlowStep(
             step_type="search",
@@ -214,8 +217,8 @@ class Flow:
                 result = await self._execute_generate(person, result)
                 logger.debug(f"Flow '{self.name}' generated candidates: {list(result.raw_data.keys())}")
             
-            # Step 2: Search (if searcher configured)
-            if self._searcher:
+            # Step 2: Search (if searchers configured)
+            if self._searchers:
                 result = await self._execute_search(person, result)
                 logger.debug(f"Flow '{self.name}' found {len(result.raw_data.get('search_results', []))} URLs from search")
             
@@ -269,19 +272,57 @@ class Flow:
         return result
     
     async def _execute_search(self, person: Person, result: EnrichmentResult) -> EnrichmentResult:
-        """Execute search step"""
-        if not self._searcher:
-            logger.warning(f"No searcher configured for flow '{self.name}'")
+        """Execute search step for all configured searchers"""
+        if not self._searchers:
+            logger.warning(f"No searchers configured for flow '{self.name}'")
             return result
         
-        # Build query from template or use generated queries
-        query = self._build_query(person, result.raw_data)
-        if not query:
-            logger.warning(f"Could not build query for flow '{self.name}'")
-            return result
+        # Initialize search results storage
+        all_urls = []
+        all_snippets = []
         
-        # Execute search
-        result = await self._searcher.search(query, self._max_results, result)
+        # Execute each search step
+        for i, (searcher, query_template, max_results) in enumerate(zip(self._searchers, self._query_templates, self._max_results_list)):
+            logger.debug(f"Executing search {i+1}/{len(self._searchers)} with {searcher.name}")
+            
+            # Build query from template
+            query = self._build_query_from_template(person, query_template, result.raw_data)
+            if not query:
+                logger.warning(f"Could not build query for search {i+1} in flow '{self.name}'")
+                continue
+            
+            # Execute search
+            try:
+                search_result = await searcher.search(query, max_results, result)
+                
+                # Accumulate URLs
+                urls = search_result.raw_data.get('search_results', [])
+                all_urls.extend(urls)
+                
+                # Accumulate snippets if available
+                snippets = search_result.raw_data.get('search_results_with_snippets', [])
+                all_snippets.extend(snippets)
+                
+                logger.debug(f"Search {i+1} found {len(urls)} URLs and {len(snippets)} snippets")
+                
+            except Exception as e:
+                logger.error(f"Error in search {i+1} ({searcher.name}): {e}")
+        
+        # Deduplicate URLs while preserving order
+        seen_urls = set()
+        deduped_urls = []
+        for url in all_urls:
+            url_lower = url.lower()
+            if url_lower not in seen_urls:
+                seen_urls.add(url_lower)
+                deduped_urls.append(url)
+        
+        # Store accumulated results
+        result.raw_data['search_results'] = deduped_urls
+        result.raw_data['urls'] = deduped_urls  # Keep for backward compatibility
+        result.raw_data['search_results_with_snippets'] = all_snippets
+        
+        logger.debug(f"Total accumulated: {len(deduped_urls)} unique URLs, {len(all_snippets)} snippets")
         return result
     
     async def _execute_scrape(self, person: Person, result: EnrichmentResult) -> EnrichmentResult:
@@ -414,7 +455,32 @@ class Flow:
                     return queries[0]
         
         # Fall back to template-based query
-        if not self._query_template:
+        if not self._query_templates:
+            # Default query template
+            if person.company:
+                return f'"{person.name}" "{person.company}" email contact'
+            else:
+                return f'"{person.name}" email contact'
+        
+        # Use the first query template for backward compatibility
+        query_template = self._query_templates[0]
+        query = self._build_query_from_template(person, query_template, raw_data)
+        
+        return query.strip()
+    
+    def _build_query_from_template(self, person: Person, query_template: str, raw_data: Dict[str, Any]) -> str:
+        """
+        Build search query from a specific template and person data.
+        
+        Args:
+            person: Person object with data to substitute
+            query_template: Query template string with placeholders
+            raw_data: Additional raw data for context
+            
+        Returns:
+            Formatted query string
+        """
+        if not query_template:
             # Default query template
             if person.company:
                 return f'"{person.name}" "{person.company}" email contact'
@@ -422,7 +488,7 @@ class Flow:
                 return f'"{person.name}" email contact'
         
         # Replace placeholders
-        query = self._query_template
+        query = query_template
         query = query.replace("{name}", person.name or "")
         query = query.replace("{company}", person.company or "")
         query = query.replace("{title}", person.title or "")

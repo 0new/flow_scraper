@@ -118,6 +118,11 @@ async def main():
             query_template='"{name}" "{company}"  x  profile',
             max_results=8,
         )
+        .search_with(
+            "google",
+            query_template='"{name}" "{company}"  instagram  profile',
+            max_results=8,
+        )
         .validate_with(["custom_llm_validator"])  # Use our optimized validator
     )
     logging.info("Flow defined to use the optimized LLM validator.")
