@@ -227,6 +227,9 @@ class Flow:
                     f"{len(result.emails)} emails, {len(result.social_profiles)} social profiles"
                 )
                 
+                # Enrich the person object with scraped data
+                self._enrich_person_from_result(person, result)
+                
                 # Check confidence threshold for short-circuiting
                 if result.confidence >= self.confidence_threshold:
                     logger.debug(f"Flow '{self.name}' reached confidence threshold: {result.confidence}")
@@ -235,6 +238,8 @@ class Flow:
             # Step 4: Validate (if validators configured)
             if self._validators or self._min_confidence > 0:
                 result = await self._execute_validate(result)
+                # Re-enrich person after validation in case validators modified data
+                self._enrich_person_from_result(person, result)
             
             return result
         
@@ -334,6 +339,61 @@ class Flow:
             ]
         
         return result
+    
+    def _enrich_person_from_result(self, person: Person, result: EnrichmentResult) -> None:
+        """
+        Enrich the person object with data from the enrichment result.
+        
+        Args:
+            person: Person object to enrich
+            result: EnrichmentResult containing scraped data
+        """
+        # Update person with scraped emails
+        if result.emails:
+            person.emails = [email.email for email in result.emails]
+        
+        # Update person with scraped social profiles
+        if result.social_profiles:
+            person.social_profiles = [
+                {
+                    "platform": profile.platform,
+                    "handle": profile.handle,
+                    "url": profile.url
+                }
+                for profile in result.social_profiles
+            ]
+        
+        # Update person with scraped websites
+        if result.websites:
+            person.websites = result.websites
+        
+        # Update person with basic profile data from raw_data if available
+        if result.raw_data:
+            raw_data = result.raw_data
+            
+            # Update name if found (always override with scraped data)
+            if raw_data.get('full_name'):
+                person.name = raw_data['full_name']
+            
+            # Update LinkedIn URL if found (always override with scraped data)
+            if raw_data.get('contact_info', {}).get('linkedin_url'):
+                person.linkedin_url = raw_data['contact_info']['linkedin_url']
+            
+            # Update company and title from current experience if found
+            if raw_data.get('experience') and len(raw_data['experience']) > 0:
+                current_exp = raw_data['experience'][0]  # First experience is usually current
+                
+                # Update company if found (always override with scraped data)
+                if current_exp.get('company_name'):
+                    person.company = current_exp['company_name']
+                
+                # Update title if found (always override with scraped data)
+                if current_exp.get('title'):
+                    person.title = current_exp['title']
+            
+            # Update location if found (always override with scraped data)
+            if raw_data.get('location'):
+                person.location = raw_data['location']
     
     
     def _build_query(self, person: Person, raw_data: Dict[str, Any]) -> str:
