@@ -1,0 +1,11 @@
+[project]
+name = "flow-scraper"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "crawl4ai>=0.7.4",
+    "cssselect>=1.3.0",
+    "flask>=3.1.2",
+]
