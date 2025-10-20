@@ -9,7 +9,7 @@ import asyncio
 import logging
 import os
 from abc import ABC, abstractmethod
-from typing import List, Optional
+from typing import List, Optional, Dict
 import httpx
 from ..models import EnrichmentResult
 
@@ -82,15 +82,18 @@ class GoogleSearcher(BaseSearcher):
     async def search(self, query: str, max_results: int = 10, result: Optional[EnrichmentResult] = None) -> EnrichmentResult:
         """
         Search Google using official Custom Search API or scraping fallback.
+        Always captures snippets when available from Google API.
         """
         if result is None:
             result = EnrichmentResult(source=f"searcher:{self.name}")
         
         urls = []
+        snippets_data = []
+        
         # Try official API first
         if self.api_key and self.cse_id:
             try:
-                urls = await self._search_api(query, max_results)
+                urls, snippets_data = await self._search_api(query, max_results)
             except Exception as e:
                 logger.warning(
                     f"Google API search failed: {e}, falling back to scraping"
@@ -107,11 +110,15 @@ class GoogleSearcher(BaseSearcher):
         if urls:
             result.raw_data['search_results'] = urls
             result.raw_data['urls'] = urls  # Keep for backward compatibility
+            
+            # Add snippets data if available
+            if snippets_data:
+                result.raw_data['search_results_with_snippets'] = snippets_data
         
         return result
 
-    async def _search_api(self, query: str, max_results: int) -> List[str]:
-        """Search using Google Custom Search API"""
+    async def _search_api(self, query: str, max_results: int) -> tuple[List[str], List[Dict[str, str]]]:
+        """Search using Google Custom Search API, returns URLs and snippets data"""
         async with httpx.AsyncClient(timeout=15) as client:
             print("making request")
             params = {
@@ -127,14 +134,22 @@ class GoogleSearcher(BaseSearcher):
             if response.status_code == 200:
                 data = response.json()
                 urls = []
+                snippets_data = []
 
                 if "items" in data:
                     for item in data["items"]:
                         if "link" in item:
                             urls.append(item["link"])
+                            
+                            # Capture snippet if available
+                            snippet = item.get("snippet", "")
+                            snippets_data.append({
+                                "url": item["link"],
+                                "snippet": snippet
+                            })
 
-                logger.debug(f"Google API search found {len(urls)} results")
-                return urls
+                logger.debug(f"Google API search found {len(urls)} results with {len(snippets_data)} snippets")
+                return urls, snippets_data
             else:
                 raise Exception(f"Google API error: {response.status_code}")
 

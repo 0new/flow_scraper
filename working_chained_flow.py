@@ -31,7 +31,7 @@ async def working_chained_flow():
     try:
         result = await searcher.search(
             # query="Ayush singh Second brain labs twitter OR instagram OR github"
-            query="Kushal lodha instagram OR x.com"
+            query="shubham kumar sbl.co (site:x.com OR site:instagram.com)"
         )
 
         print(f"   Result type: {type(result)}")
@@ -40,24 +40,12 @@ async def working_chained_flow():
         urls = result.raw_data.get("search_results", [])
         print(f"   Found {len(urls)} URLs from Google search")
 
-        if not urls:
-            print("   ❌ No URLs found, using fallback for demonstration...")
-            urls = [
-                "https://www.instagram.com/ai.ayush_singh/?hl=en",
-                "https://github.com/shlizee/NeuroAI",
-            ]
-
     except Exception as e:
         print(f"   Error in Google search: {e}")
-        print("   Using fallback URLs for demonstration...")
-        urls = [
-            "https://www.instagram.com/ai.ayush_singh/?hl=en",
-            "https://github.com/shlizee/NeuroAI",
-        ]
 
     # Display first few URLs
     print(f"\n   📄 URLs found:")
-    for i, url in enumerate(urls[:5], 1):
+    for i, url in enumerate(urls[:10], 1):
         print(f"   {i}. {url}")
 
     # Step 3: Filter social media URLs

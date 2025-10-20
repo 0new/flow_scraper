@@ -28,20 +28,7 @@ async def test_flow_with_validators():
         print("✅ Using actual validators")
     except ImportError:
         print("⚠️  Using mock validators (actual validators not available)")
-
-        # Mock validators for demonstration
-        class MockValidator:
-            name = "mock_validator"
-
-            def can_validate(self, result):
-                return True
-
-            async def validate(self, result):
-                print(f"    Mock validator processing {len(result.emails)} emails...")
-                return result
-
-        registry.register_validator("email_syntax", MockValidator())
-        registry.register_validator("deduplicator", MockValidator())
+        exit()
 
     # Context with HTML file
     html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
