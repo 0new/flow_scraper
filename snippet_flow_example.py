@@ -1,13 +1,3 @@
-"""
-Example Flow: Using Google Search Snippets for Intelligent Validation
-
-This script demonstrates a simple but powerful flow:
-1. Defines a target person.
-2. Uses the Flow system to perform a Google search with snippets.
-3. Uses the `ContextualLLMValidator` with a CUSTOM prompt to analyze the URLs and snippets.
-4. Prints the high-confidence social media profiles validated by the LLM.
-"""
-
 import asyncio
 import logging
 from dotenv import load_dotenv
@@ -18,13 +8,34 @@ from core.registry import registry
 from core.validators.social_profile_validator import ContextualLLMValidator
 from storage.database import Database
 
-# Configure logging
-# logging.basicConfig(
-#     level=logging.DEBUG, format="%(asctime)s - %(levelname)s - %(message)s"
-# )
-
-# Load .env file for API keys
 load_dotenv()
+
+persons = [
+    Person(
+        linkedin_url="",
+        name="Kushal lodha",
+        company="",
+        title="",
+        location="Bengaluru, Karnataka, India",
+    ),
+    Person(
+        linkedin_url="",
+        name="Ayush Singh",
+        company="second brain labs",
+        # title="",
+        location="India",
+    ),
+    Person(
+        linkedin_url="",
+        name="Shubham Kumar",
+        company="Second brain labs",
+        title="",
+        location="Bengaluru, Karnataka, India",
+    ),
+]
+
+
+person = persons[0]
 
 
 # --- OPTIMIZED PROMPT FOR BETTER RETRIEVAL ---
@@ -100,28 +111,6 @@ async def main():
     logging.info("Registered validator with an optimized prompt template.")
 
     # 2. Define the target person
-    # person = Person(
-    #     linkedin_url="",
-    #     name="Kushal lodha",
-    #     # company="KAGR",
-    #     # title="Application Developer",
-    #     # location="Bengaluru, Karnataka, India",
-    # )
-
-    person = Person(
-        linkedin_url="",
-        name="Ayush Singh",
-        company="second brain labs",
-        # title="Software engineer",
-        location="India",
-    )
-    # person = Person(
-    #     linkedin_url="",
-    #     name="Shubham Kumar",
-    #     company="Second brain labs",
-    #     title="Application Developer",
-    #     location="Bengaluru, Karnataka, India",
-    # )
 
     logging.info(f"Target Person: {person.name} at {person.company} {person.location}")
 
@@ -211,16 +200,20 @@ async def main():
         import json
         import re
         from pathlib import Path
-        
+
         # Create json_data directory if it doesn't exist
         json_dir = Path("json_data")
         json_dir.mkdir(exist_ok=True)
-        
+
         # Clean name and company for filename
-        clean_name = re.sub(r'[^\w\s-]', '', person.name).strip().replace(' ', '_')
-        clean_company = re.sub(r'[^\w\s-]', '', person.company or 'unknown').strip().replace(' ', '_')
+        clean_name = re.sub(r"[^\w\s-]", "", person.name).strip().replace(" ", "_")
+        clean_company = (
+            re.sub(r"[^\w\s-]", "", person.company or "unknown")
+            .strip()
+            .replace(" ", "_")
+        )
         filename = json_dir / f"{clean_name}_{clean_company}_search_results.json"
-        
+
         # Prepare export data
         export_data = {
             "person": {
@@ -243,22 +236,23 @@ async def main():
                     "handle": profile.handle,
                     "url": profile.url,
                     "confidence": profile.confidence,
-                    "reasoning": profile.metadata.get('llm_reasoning'),
-                    "snippet": profile.metadata.get('snippet', 'N/A'),
+                    "reasoning": profile.metadata.get("llm_reasoning"),
+                    "snippet": profile.metadata.get("snippet", "N/A"),
                 }
                 for profile in result.social_profiles
             ],
             "raw_data": result.raw_data,
         }
-        
+
         # Save to file
         with open(filename, "w") as f:
             json.dump(export_data, f, indent=2, default=str)
         print(f"  Search results and validated profiles exported to: {filename}")
-        
+
     except Exception as e:
         print(f"  Error exporting data: {e}")
         import traceback
+
         traceback.print_exc()
 
     # Save to database

@@ -9,6 +9,12 @@ from core.registry import registry
 from scrapers.linkedin_html_scraper import LinkedInHTMLScraper
 from storage.database import Database
 
+html_file = [
+    "/home/ab/linkedin_automation/flow_scraper/data/(15) Ayush Singh ｜ LinkedIn (10_14_2025 9：49：58 AM).html",
+    "/home/ab/linkedin_automation/flow_scraper/data/(15) Kushal Lodha ｜ LinkedIn (10_14_2025 9：50：29 AM).html",
+    "/home/ab/linkedin_automation/flow_scraper/data/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html",
+][2]
+
 
 async def test_flow_with_validators():
     """Test the scraper with Flow system including validators."""
@@ -37,11 +43,6 @@ async def test_flow_with_validators():
         exit()
 
     # Context with HTML file
-    html_file = [
-        "/home/ab/linkedin_automation/flow_scraper/data/(15) Ayush Singh ｜ LinkedIn (10_14_2025 9：49：58 AM).html",
-        "/home/ab/linkedin_automation/flow_scraper/data/(15) Kushal Lodha ｜ LinkedIn (10_14_2025 9：50：29 AM).html",
-        "/home/ab/linkedin_automation/flow_scraper/data/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html",
-    ][1]
 
     if not Path(html_file).exists():
         print(f"HTML file not found: {html_file}")
