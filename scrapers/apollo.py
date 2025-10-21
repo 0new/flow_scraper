@@ -103,7 +103,7 @@ class ApolloScraper(BaseScraper):
             # Extract social media profiles
             if "twitter_url" in result:
                 social_profile = self.create_social_profile_result(
-                    platform="twitter",
+                    platform="x",
                     handle=result["twitter_url"].split("/")[-1],
                     source="apollo",
                     confidence=85.0,

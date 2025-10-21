@@ -130,7 +130,7 @@ async def combined_flow():
     for i, url in enumerate(urls[:10], 1):
         print(f"  {i}. {url}")
 
-    social_platforms = ["twitter.com", "x.com", "instagram.com", "github.com"]
+    social_platforms = ["x.com", "twitter.com", "instagram.com", "github.com"]
     social_urls = [
         url
         for url in urls

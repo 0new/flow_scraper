@@ -1,7 +1,7 @@
 """
 Deduplicator validator for removing and merging duplicate results.
 
-This validator identifies and removes duplicate emails, Twitter handles,
+This validator identifies and removes duplicate emails, X handles,
 and other results, merging metadata when appropriate.
 """
 
@@ -15,7 +15,7 @@ class DeduplicatorValidator(BaseValidator):
     Removes and merges duplicate results.
     
     This validator identifies duplicates based on email addresses and
-    Twitter handles, merging metadata and keeping the highest confidence
+    X handles, merging metadata and keeping the highest confidence
     version of each unique result.
     """
     

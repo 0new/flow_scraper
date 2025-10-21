@@ -169,8 +169,8 @@ async def test_validators(person: Person):
             EmailResult("invalid-email", "test", 50.0),  # Invalid syntax
         ],
         social_profiles=[
-            SocialProfileResult("twitter", "johndoe", "test", 85.0),
-            SocialProfileResult("twitter", "jdoe", "test", 75.0),
+            SocialProfileResult("x", "johndoe", "test", 85.0),
+            SocialProfileResult("x", "jdoe", "test", 75.0),
         ],
         websites=["https://acme.com", "https://acme.com/about"],  # Duplicate
         confidence=75.0,

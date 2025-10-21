@@ -216,7 +216,7 @@ class LinkedInProfileGenerator(BaseGenerator):
         last_name = name_parts[-1].lower() if len(name_parts) > 1 else ""
         full_name = profile.full_name.lower().replace(' ', '')
         
-        # Generate Twitter handle candidates
+        # Generate X handle candidates
         twitter_candidates = [
             f"{first_name}{last_name}",
             f"{first_name}_{last_name}",
@@ -226,13 +226,13 @@ class LinkedInProfileGenerator(BaseGenerator):
         ]
         
         for handle in twitter_candidates:
-            if handle and len(handle) >= 3:  # Twitter minimum length
+            if handle and len(handle) >= 3:  # X (Twitter) minimum length
                 handles.append({
-                    'platform': 'twitter',
+                    'platform': 'x',
                     'handle': handle,
                     'confidence': 85 if handle == f"{first_name}{last_name}" else 70,
                     'source': 'linkedin_profile_generated',
-                    'url': f"https://twitter.com/{handle}"
+                    'url': f"https://x.com/{handle}"
                 })
         
         # Generate Instagram handle candidates

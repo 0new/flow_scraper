@@ -38,7 +38,7 @@ class ValidationResult:
 class RegexSocialValidator:
     """
     Regex-based validator for social media profiles.
-    Validates Instagram, GitHub, and X.com (Twitter) URLs.
+    Validates Instagram, GitHub, and X.com (formerly Twitter) URLs.
     """
     
     # Platform patterns
@@ -52,9 +52,9 @@ class RegexSocialValidator:
             r'https?://(?:www\.)?github\.com/([a-zA-Z0-9._-]+)/?',
             r'https?://(?:www\.)?github\.com/([a-zA-Z0-9._-]+)/[a-zA-Z0-9._-]+/?'
         ],
-        'twitter': [
-            r'https?://(?:www\.)?twitter\.com/([a-zA-Z0-9_]+)/?',
-            r'https?://(?:www\.)?x\.com/([a-zA-Z0-9_]+)/?'
+        'x': [
+            r'https?://(?:www\.)?x\.com/([a-zA-Z0-9_]+)/?',
+            r'https?://(?:www\.)?twitter\.com/([a-zA-Z0-9_]+)/?'  # Legacy support
         ]
     }
     
@@ -62,7 +62,7 @@ class RegexSocialValidator:
     HANDLE_PATTERNS = {
         'instagram': r'^[a-zA-Z0-9._-]{1,30}$',
         'github': r'^[a-zA-Z0-9._-]{1,39}$',
-        'twitter': r'^[a-zA-Z0-9_]{1,15}$'
+        'x': r'^[a-zA-Z0-9_]{1,15}$'
     }
     
     def validate(self, url: str) -> ValidationResult:
@@ -146,7 +146,7 @@ class RegexSocialValidator:
             r'instagram\.com/contact/',
             r'instagram\.com/support/',
             
-            # Twitter content URLs
+            # X.com (Twitter) content URLs
             r'twitter\.com/i/',
             r'twitter\.com/intent/',
             r'twitter\.com/oauth/',
@@ -158,6 +158,17 @@ class RegexSocialValidator:
             r'twitter\.com/about/',
             r'twitter\.com/business/',
             r'twitter\.com/developers/',
+            r'x\.com/i/',
+            r'x\.com/intent/',
+            r'x\.com/oauth/',
+            r'x\.com/account/',
+            r'x\.com/settings/',
+            r'x\.com/help/',
+            r'x\.com/privacy/',
+            r'x\.com/tos/',
+            r'x\.com/about/',
+            r'x\.com/business/',
+            r'x\.com/developers/',
             
             # GitHub content URLs
             r'github\.com/explore',
@@ -254,7 +265,7 @@ class ContextualLLMValidator(BaseValidator):
               "is_match": boolean,
               "reasoning": "A brief explanation for your decision. Mention the key evidence you used.",
               "confidence": number,
-              "platform": "The social media platform (e.g., 'twitter', 'github', 'instagram'). Extract from the URL.",
+              "platform": "The social media platform (e.g., 'x', 'github', 'instagram'). Extract from the URL.",
               "handle": "The social media handle/username. Extract from the URL."
             }}
           ]
@@ -268,7 +279,7 @@ class ContextualLLMValidator(BaseValidator):
 
         **Example of good matches:**
         - Person: Name: "Jane Doe", Company: "TechCorp"
-        - URL: "https://twitter.com/janedoe_tech", Snippet: "Jane Doe (@janedoe_tech) | Twitter. Software Engineer at @TechCorp..."
+        - URL: "https://x.com/janedoe_tech", Snippet: "Jane Doe (@janedoe_tech) | X. Software Engineer at @TechCorp..."
         - This would be included with high confidence
 
         **Example of bad matches:**
@@ -318,7 +329,7 @@ class ContextualLLMValidator(BaseValidator):
         social_profiles = []
         for item in search_snippets:
             url = item.get('url', '')
-            if any(platform in url for platform in ['twitter', 'x.com', 'github', 'instagram', 'linkedin']):
+            if any(platform in url for platform in ['x.com', 'twitter.com', 'github', 'instagram', 'linkedin']):
                 social_profiles.append(item)
         
         logger.debug(f"{self.name} filtered to {len(social_profiles)} social media profiles")

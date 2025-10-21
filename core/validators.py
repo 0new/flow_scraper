@@ -260,7 +260,7 @@ class ConfidenceScorer:
     @staticmethod
     def score_result(
         emails_found: int = 0,
-        twitter_found: bool = False,
+        x_found: bool = False,
         sources_count: int = 1,
         smtp_verified: bool = False,
     ) -> float:
@@ -280,8 +280,8 @@ class ConfidenceScorer:
         if smtp_verified:
             score += 20
         
-        # Twitter findings
-        if twitter_found:
+        # X (Twitter) findings
+        if x_found:
             score += 20
         
         # Multiple sources

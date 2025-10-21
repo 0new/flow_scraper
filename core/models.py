@@ -50,7 +50,7 @@ class EmailResult:
 @dataclass
 class SocialProfileResult:
     """A generic result for a single social media profile discovery."""
-    platform: str      # e.g., "twitter", "instagram", "linkedin", "github"
+    platform: str      # e.g., "x", "instagram", "linkedin", "github"
     handle: str        # The username or handle
     source: str        # Which component found it
     confidence: float  # 0-100
@@ -133,7 +133,7 @@ class AggregatedResult:
     def to_csv_row(self) -> Dict[str, Any]:
         """Convert to CSV row format"""
         best_email = self.get_best_email()
-        best_twitter = self.get_best_social_profile("twitter")
+        best_x = self.get_best_social_profile("x")
         
         return {
             'linkedin_url': self.person.linkedin_url,
@@ -143,9 +143,9 @@ class AggregatedResult:
             'email': best_email.email if best_email else '',
             'email_confidence': best_email.confidence if best_email else 0,
             'email_source': best_email.source if best_email else '',
-            'twitter_handle': best_twitter.handle if best_twitter else '',
-            'twitter_confidence': best_twitter.confidence if best_twitter else 0,
-            'twitter_source': best_twitter.source if best_twitter else '',
+            'x_handle': best_x.handle if best_x else '',
+            'x_confidence': best_x.confidence if best_x else 0,
+            'x_source': best_x.source if best_x else '',
             'websites': ';'.join(self.websites) if self.websites else '',
             'providers_run': ','.join(self.providers_run),
             'total_confidence': self.total_confidence,
@@ -215,7 +215,7 @@ class LinkedInProfile:
     
     # Social media
     social_profiles: List[str] = field(default_factory=list)  # Keep as strings for backward compatibility
-    twitter_handles: List[str] = field(default_factory=list)  # Deprecated, use social_profiles
+    x_handles: List[str] = field(default_factory=list)  # Deprecated, use social_profiles
     instagram_handles: List[str] = field(default_factory=list)  # Deprecated, use social_profiles
     
     # Helper methods
@@ -363,7 +363,7 @@ class LinkedInProfile:
             'websites': self.websites,
             'linkedin_url': self.linkedin_url,
             'social_profiles': self.social_profiles,
-            'twitter_handles': self.twitter_handles,
+            'x_handles': self.x_handles,
             'instagram_handles': self.instagram_handles
         }
     
@@ -424,6 +424,6 @@ class LinkedInProfile:
             websites=data.get('websites', []),
             linkedin_url=data.get('linkedin_url'),
             social_profiles=data.get('social_profiles', []),
-            twitter_handles=data.get('twitter_handles', []),
+            x_handles=data.get('x_handles', []),
             instagram_handles=data.get('instagram_handles', [])
         )

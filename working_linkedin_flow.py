@@ -31,7 +31,7 @@ async def test_flow_with_validators():
         exit()
 
     # Context with HTML file
-    html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
+    html_file = "/home/ab/linkedin_automation/flow_scraper/data/(15) Urvashi .. ｜ LinkedIn (10_14_2025 9：50：42 AM).html"
 
     if not Path(html_file).exists():
         print(f"❌ HTML file not found: {html_file}")
@@ -55,7 +55,6 @@ async def test_flow_with_validators():
     )
 
     # Context with HTML file
-    html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
 
     if not Path(html_file).exists():
         print(f"❌ HTML file not found: {html_file}")
@@ -63,8 +62,6 @@ async def test_flow_with_validators():
             "Please update the html_file path in this script to point to your LinkedIn HTML file"
         )
         return
-
-    context = {"html_file": html_file}
 
     print(f"Flow: {flow.name}")
     print(f"Scrapers: {flow._scrapers}")

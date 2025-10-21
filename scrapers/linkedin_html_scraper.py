@@ -31,7 +31,7 @@ class LinkedInHTMLScraper(BaseScraper):
     - Personal info (name, headline, location, photo)
     - Experience, education, skills
     - Contact info (emails, phone, websites)
-    - Social media (Twitter, Instagram)
+    - Social media (X, Instagram)
     
     Context parameters:
         html_file (str): Path to HTML file
@@ -55,7 +55,7 @@ class LinkedInHTMLScraper(BaseScraper):
             raw_data: Must contain either 'html_file' or 'html_content'
             
         Returns:
-            EnrichmentResult with emails, twitter_handles, websites, and full profile in raw_data
+            EnrichmentResult with emails, x_handles, websites, and full profile in raw_data
         """
         try:
             # Get HTML content
@@ -177,17 +177,17 @@ class LinkedInHTMLScraper(BaseScraper):
                 if social_data and len(social_data) > 0:
                     data = social_data[0]
                     
-                    # Extract Twitter handles
-                    twitter_links = data.get("twitter_links", [])
-                    if isinstance(twitter_links, str):
-                        twitter_links = [twitter_links]
-                    for url in twitter_links:
+                    # Extract X (Twitter) handles
+                    x_links = data.get("twitter_links", [])  # Keep field name for compatibility
+                    if isinstance(x_links, str):
+                        x_links = [x_links]
+                    for url in x_links:
                         if url:
-                            twitter_match = re.search(
-                                r"(?:twitter\.com/|x\.com/)([a-zA-Z0-9_]+)", url
+                            x_match = re.search(
+                                r"(?:x\.com/|twitter\.com/)([a-zA-Z0-9_]+)", url
                             )
-                            if twitter_match:
-                                results["twitter"].append(twitter_match.group(1))
+                            if x_match:
+                                results["twitter"].append(x_match.group(1))
                     
                     # Extract Instagram handles
                     instagram_links = data.get("instagram_links", [])
@@ -500,11 +500,11 @@ class LinkedInHTMLScraper(BaseScraper):
         social_profiles = []
         for handle in profile_data.get('twitter', []):
             social_profiles.append(self.create_social_profile_result(
-                platform="twitter",
+                platform="x",
                 handle=handle,
                 source=self.name,
                 confidence=75.0,
-                url=f"https://twitter.com/{handle}"
+                url=f"https://x.com/{handle}"
             ))
         
         # Extract Instagram handles

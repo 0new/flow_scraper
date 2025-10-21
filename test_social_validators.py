@@ -26,7 +26,7 @@ async def main():
     
     try:
         result = await searcher.search(
-            query="Ayush singh Second brain labs twitter OR instagram OR github"
+            query="Ayush singh Second brain labs x OR twitter OR instagram OR github"
         )
         urls = result.raw_data.get('search_results', [])
         print(f"   Found {len(urls)} URLs from Google search")
@@ -37,7 +37,7 @@ async def main():
             urls = [
                 'https://www.instagram.com/ai.ayush_singh/?hl=en',
                 'https://github.com/shlizee/NeuroAI',
-                'https://twitter.com/ayushsingh',
+                'https://x.com/ayushsingh_old',
                 'https://x.com/ayushsingh'
             ]
         
@@ -47,12 +47,12 @@ async def main():
         urls = [
             'https://www.instagram.com/ai.ayush_singh/?hl=en',
             'https://github.com/shlizee/NeuroAI',
-            'https://twitter.com/ayushsingh',
+            'https://x.com/ayushsingh_old',
             'https://x.com/ayushsingh'
         ]
     
     # Filter social media URLs
-    social_platforms = ['twitter.com', 'x.com', 'instagram.com', 'github.com']
+    social_platforms = ['x.com', 'twitter.com', 'instagram.com', 'github.com']
     social_urls = [
         url for url in urls 
         if any(platform in url.lower() for platform in social_platforms)

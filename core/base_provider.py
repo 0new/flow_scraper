@@ -16,7 +16,7 @@ class BaseProvider(ABC):
     name: str = "base_provider"
     description: str = "Base provider"
     tier: int = 0  # 1-6 for tier classification
-    data_types: List[str] = []  # ["email", "twitter", "website"]
+    data_types: List[str] = []  # ["email", "x", "website"]
     
     async def scrape(self, person: Person) -> EnrichmentResult:
         """

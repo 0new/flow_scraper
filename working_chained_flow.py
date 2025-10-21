@@ -30,8 +30,8 @@ async def working_chained_flow():
     print("\n2. Searching with GoogleSearcher...")
     try:
         result = await searcher.search(
-            # query="Ayush singh Second brain labs twitter OR instagram OR github"
-            query="shubham kumar sbl.co (site:x.com OR site:instagram.com)"
+            # query="Ayush singh Second brain labs x OR twitter OR instagram OR github"
+            query="urvashi cabal "
         )
 
         print(f"   Result type: {type(result)}")
@@ -50,7 +50,7 @@ async def working_chained_flow():
 
     # Step 3: Filter social media URLs
     print("\n3. Filtering social media URLs...")
-    social_platforms = ["twitter.com", "x.com", "instagram.com", "github.com"]
+    social_platforms = ["x.com", "twitter.com", "instagram.com", "github.com"]
     social_urls = [
         url
         for url in urls
@@ -110,7 +110,7 @@ async def working_chained_flow():
         source="chained_search_validation",
         social_profiles=validated_profiles,
         raw_data={
-            "search_query": "Ayush singh Second brain labs twitter OR instagram OR github",
+            "search_query": "Ayush singh Second brain labs x OR twitter OR instagram OR github",
             "total_urls_found": len(urls),
             "social_urls_found": len(social_urls),
             "validated_profiles": len(validated_profiles),

@@ -50,7 +50,7 @@ class SearchUtils:
                 score += 40
             elif 'github.com' in url.lower():
                 score += 35
-            elif 'twitter.com' in url.lower():
+            elif 'twitter.com' in url.lower() or 'x.com' in url.lower():
                 score += 30
             elif 'about' in url.lower() or 'team' in url.lower():
                 score += 25

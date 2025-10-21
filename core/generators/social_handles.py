@@ -34,12 +34,12 @@ class SocialHandlesGenerator(BaseGenerator):
             platforms: List of platforms to generate handles for. If None, uses default platforms.
         """
         self.platforms = platforms or [
-            "twitter", "linkedin", "instagram", "github", "facebook", "tiktok", "youtube"
+            "x", "linkedin", "instagram", "github", "facebook", "tiktok", "youtube"
         ]
         
         # Platform-specific handle patterns
         self.platform_patterns = {
-            "twitter": [
+            "x": [
                 "{firstname}{lastname}",
                 "{firstname}.{lastname}",
                 "{firstname}_{lastname}",
@@ -221,8 +221,8 @@ class SocialHandlesGenerator(BaseGenerator):
             return False
         
         # Platform-specific validation
-        if platform == "twitter":
-            # Twitter: 1-15 characters, alphanumeric and underscore
+        if platform == "x":
+            # X (Twitter): 1-15 characters, alphanumeric and underscore
             return bool(re.match(r'^[a-zA-Z0-9_]{1,15}$', handle))
         elif platform == "linkedin":
             # LinkedIn: 3-100 characters, alphanumeric, hyphen, underscore
@@ -255,8 +255,8 @@ class SocialHandlesGenerator(BaseGenerator):
             confidence += 10
         
         # Platform-specific confidence adjustments
-        if platform == "twitter":
-            # Twitter handles are often shorter and simpler
+        if platform == "x":
+            # X (Twitter) handles are often shorter and simpler
             if len(pattern.replace("{", "").replace("}", "")) < 10:
                 confidence += 10
         elif platform == "linkedin":

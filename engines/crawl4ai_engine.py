@@ -57,7 +57,7 @@ class Crawl4AIEngine(BaseEngine):
                         "type": "object",
                         "properties": {
                             "emails": {"type": "array", "items": {"type": "string"}},
-                            "twitter": {"type": "array", "items": {"type": "string"}},
+                            "twitter": {"type": "array", "items": {"type": "string"}},  # Note: kept as 'twitter' for backwards compatibility with crawl4ai extraction
                             "links": {"type": "array", "items": {"type": "string"}},
                         }
                     }

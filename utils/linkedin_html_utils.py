@@ -240,14 +240,14 @@ def extract_social_handles(text: str) -> Dict[str, List[str]]:
         text: Text to search for social handles
         
     Returns:
-        Dictionary with 'twitter' and 'instagram' lists
+        Dictionary with 'twitter' and 'instagram' lists (twitter key represents X.com handles)
     """
     if not text:
         return {"twitter": [], "instagram": []}
     
     results = {"twitter": [], "instagram": []}
     
-    # Extract Twitter handles
+    # Extract X handles
     twitter_patterns = [
         r'twitter\.com/([a-zA-Z0-9_]+)',
         r'x\.com/([a-zA-Z0-9_]+)',
@@ -353,7 +353,7 @@ def create_person_from_html(html_content: str, linkedin_url: Optional[str] = Non
         "name": name,
         "linkedin_url": linkedin_url,
         "emails": emails,
-        "twitter_handles": social["twitter"],
+        "x_handles": social["twitter"],  # Note: internal key is "twitter" for backwards compatibility
         "instagram_handles": social["instagram"]
     }
 

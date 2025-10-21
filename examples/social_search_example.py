@@ -17,7 +17,7 @@ async def main():
     searcher = GoogleSearcher()
 
     result = await searcher.search(
-        query="Ayush singh Second brain labs twitter OR instagram OR github"
+        query="Ayush singh Second brain labs x OR twitter OR instagram OR github"
     )
     print(result)
 

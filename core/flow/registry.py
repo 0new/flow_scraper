@@ -139,12 +139,12 @@ class FlowRegistry:
             .validate_with(min_confidence=0.5))
         cls.register_flow("aggressive", aggressive_flow)
         
-        # Twitter-focused flow
-        twitter_flow = (Flow("twitter")
-            .search_with("google", query_template='"{name}" "{company}" twitter', max_results=10)
+        # X (Twitter)-focused flow
+        x_flow = (Flow("x")
+            .search_with("google", query_template='"{name}" "{company}" x OR twitter', max_results=10)
             .scrape_with(["nitter"])
             .validate_with(min_confidence=0.7))
-        cls.register_flow("twitter", twitter_flow)
+        cls.register_flow("x", x_flow)
         
         # Email-only flow (lightweight)
         email_flow = (Flow("email_only")

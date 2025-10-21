@@ -14,7 +14,7 @@ class ConfidenceThresholdValidator(BaseValidator):
     """
     Filters results based on confidence threshold.
     
-    This validator removes emails, Twitter handles, and other results
+    This validator removes emails, X handles, and other results
     that don't meet the minimum confidence threshold.
     """
     

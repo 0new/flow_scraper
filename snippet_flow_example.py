@@ -44,7 +44,7 @@ You are an expert data enrichment specialist. Your task is to analyze search res
 **INSTRUCTIONS:**
 1. Focus ONLY on actual social media profile URLs (not content URLs like posts, reels, hashtags, or pages)
 2. Valid profile URLs include:
-   - Twitter/X: twitter.com/username or x.com/username
+   - X (formerly Twitter): x.com/username or twitter.com/username
    - Instagram: instagram.com/username (NOT posts, reels, or stories)
    - GitHub: github.com/username
    - LinkedIn: linkedin.com/in/username
@@ -58,7 +58,7 @@ Respond with a JSON object containing a "matches" array. Each match must have:
 - "is_match": (boolean) true if you're highly certain it's the correct person
 - "confidence": (number) your confidence from 0 to 100
 - "reasoning": (string) detailed explanation of why this is/isn't a match
-- "platform": (string) the social media platform (twitter, instagram, github, linkedin)
+- "platform": (string) the social media platform (x, instagram, github, linkedin)
 - "handle": (string) the username/handle extracted from the URL
 
 **QUALITY CRITERIA:**
@@ -69,13 +69,13 @@ Respond with a JSON object containing a "matches" array. Each match must have:
 
 **EXAMPLE OF GOOD MATCH:**
 - Person: "John Smith" at "TechCorp"
-- URL: "https://twitter.com/johnsmith_tech"
-- Snippet: "John Smith (@johnsmith_tech) | Twitter. Software Engineer at @TechCorp..."
+- URL: "https://x.com/johnsmith_tech"
+- Snippet: "John Smith (@johnsmith_tech) | X. Software Engineer at @TechCorp..."
 - This would be included with high confidence
 
 **EXAMPLE OF BAD MATCH:**
 - Person: "John Smith" at "TechCorp"  
-- URL: "https://twitter.com/hashtag/techcorp"
+- URL: "https://x.com/hashtag/techcorp"
 - Snippet: "Latest tweets about #TechCorp..."
 - This would be rejected (hashtag URL, not a profile)
 
@@ -96,9 +96,9 @@ async def main():
     # 2. Define the target person
     person = Person(
         linkedin_url="",
-        name="Shubham Kumar",
-        company="Second brain labs",
-        title="Co-Founder",
+        name="Urvashi ",
+        company="Cabal",
+        title="Software engineer",
         location="India",
     )
     # person = Person(
@@ -115,14 +115,14 @@ async def main():
         Flow(name="optimized_snippet_validation")
         .search_with(
             "google",
-            query_template='"{name}" "{company}"  x  profile',
+            query_template='"{name}" "{company}"  x.com ',
             max_results=8,
         )
-        .search_with(
-            "google",
-            query_template='"{name}" "{company}"  instagram  profile',
-            max_results=8,
-        )
+        # .search_with(
+        #     "google",
+        #     query_template='"{name}" "{company}"  instagram  ',
+        #     max_results=8,
+        # )
         .validate_with(["custom_llm_validator"])  # Use our optimized validator
     )
     logging.info("Flow defined to use the optimized LLM validator.")

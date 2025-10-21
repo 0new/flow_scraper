@@ -59,9 +59,9 @@ class SearchQueriesGenerator(BaseGenerator):
                 "description": "Name and company with LinkedIn keyword"
             },
             {
-                "template": '"{name}" "{company}" Twitter',
+                "template": '"{name}" "{company}" X',
                 "confidence": 75,
-                "description": "Name and company with Twitter keyword"
+                "description": "Name and company with X keyword"
             },
             {
                 "template": '"{name}" "{company}" GitHub',
