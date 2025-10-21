@@ -1,0 +1,79 @@
+[
+  {
+    "method": "google",
+    "query": "ayush singh second brain labs x.com",
+    "status": "success",
+    "timestamp": "2025-10-21T04:05:09.062368",
+    "results": [],
+    "user_agent": "psp"
+  },
+  {
+    "method": "google",
+    "query": "ayush singh second brain labs x.com",
+    "status": "error",
+    "error": "Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"input[name=\\\"q\\\"]\")\n",
+    "user_agent": "android"
+  },
+  {
+    "method": "google",
+    "query": "ayush singh second brain labs x.com",
+    "status": "success",
+    "timestamp": "2025-10-21T04:06:02.742991",
+    "results": [],
+    "user_agent": "googlebot"
+  },
+  {
+    "method": "google",
+    "query": "ayush singh second brain labs x.com",
+    "status": "success",
+    "timestamp": "2025-10-21T04:06:17.658686",
+    "results": [],
+    "user_agent": "adsbot"
+  },
+  {
+    "method": "google",
+    "query": "ayush singh second brain labs x.com",
+    "status": "success",
+    "timestamp": "2025-10-21T04:06:32.492174",
+    "results": [],
+    "user_agent": "desktop"
+  },
+  {
+    "method": "google",
+    "query": "ayush singh second brain labs x.com",
+    "status": "error",
+    "error": "Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"input[name=\\\"q\\\"]\")\n",
+    "user_agent": "lynx"
+  },
+  {
+    "method": "google",
+    "query": "ayush singh second brain labs x.com",
+    "status": "error",
+    "error": "Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"input[name=\\\"q\\\"]\")\n",
+    "user_agent": "lynx_alt"
+  },
+  {
+    "method": "google",
+    "query": "ayush singh second brain labs x.com",
+    "status": "success",
+    "timestamp": "2025-10-21T04:07:57.836706",
+    "results": [],
+    "user_agent": "safari_mac"
+  },
+  {
+    "method": "google",
+    "query": "ayush singh second brain labs x.com",
+    "status": "success",
+    "timestamp": "2025-10-21T04:08:14.652052",
+    "results": [],
+    "user_agent": "firefox_linux"
+  },
+  {
+    "method": "google",
+    "query": "ayush singh second brain labs x.com",
+    "status": "success",
+    "timestamp": "2025-10-21T04:08:29.589220",
+    "results": [],
+    "user_agent": "chrome_mobile"
+  }
+]

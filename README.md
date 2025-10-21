@@ -2,7 +2,7 @@
 
 A powerful, modular data enrichment system built on a four-component architecture: **Generators**, **Searchers**, **Scrapers**, and **Validators**. This system can extract emails, social media profiles, and other contact information from LinkedIn profiles and web searches with high accuracy and confidence scoring.
 
-## 🏗️ Architecture Overview
+## Architecture Overview
 
 The Flow Scraper uses a clean, composable architecture with four main components:
 
@@ -33,12 +33,12 @@ graph TD
 
 ### Core Components
 
-- **🔧 Generators**: Create candidate data (email patterns, social handles, search queries)
-- **🔍 Searchers**: Find URLs and raw information from search engines
-- **📊 Scrapers**: Extract structured data from web pages and profiles
-- **✅ Validators**: Verify, filter, and enhance the extracted data
+- **Generators**: Create candidate data (email patterns, social handles, search queries)
+- **Searchers**: Find URLs and raw information from search engines
+- **Scrapers**: Extract structured data from web pages and profiles
+- **Validators**: Verify, filter, and enhance the extracted data
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Installation
 
@@ -106,7 +106,7 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-## 🔄 Flow System
+## Flow System
 
 The Flow system orchestrates the four components in a pipeline. You can chain operations together for complex data enrichment workflows.
 
@@ -161,7 +161,7 @@ async def advanced_linkedin_flow():
     return result
 ```
 
-## 🔧 Individual Components
+## Individual Components
 
 ### Generators
 
@@ -380,7 +380,7 @@ async def email_validation_pipeline(result):
     return result
 ```
 
-## 📊 Data Models
+## Data Models
 
 ### Person Model
 
@@ -424,7 +424,7 @@ result = EnrichmentResult(
 )
 ```
 
-## 🔧 Configuration
+## Configuration
 
 ### Environment Variables
 
@@ -578,7 +578,7 @@ async def batch_enrichment():
         print(f"{person.name}: {len(result.emails)} emails found")
 ```
 
-## 🚀 Advanced Usage
+## Advanced Usage
 
 ### Custom Components
 
@@ -706,11 +706,11 @@ for component in registry.list_generators():
 4. Add tests and documentation
 5. Submit a pull request
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - Built with modern Python async/await patterns
 - Uses httpx for HTTP requests

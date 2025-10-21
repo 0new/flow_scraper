@@ -62,7 +62,7 @@ async def test_standalone_scraper():
     html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
 
     if not Path(html_file).exists():
-        print(f"❌ HTML file not found: {html_file}")
+        print(f"HTML file not found: {html_file}")
         print(
             "Please update the html_file path in this script to point to your LinkedIn HTML file"
         )
@@ -83,7 +83,7 @@ async def test_standalone_scraper():
         result.raw_data.update(context)
         result = await scraper.scrape(person, result)
 
-        print(f"\n📊 EXTRACTION RESULTS:")
+        print(f"\nEXTRACTION RESULTS:")
         print(f"  Execution Time: {result.execution_time:.2f}s")
         print(f"  Overall Confidence: {result.confidence:.1f}%")
         print(f"  Emails Found: {len(result.emails)}")
@@ -91,20 +91,20 @@ async def test_standalone_scraper():
         print(f"  Websites: {len(result.websites)}")
 
         if result.error:
-            print(f"  ❌ Error: {result.error}")
+            print(f"  Error: {result.error}")
             return
 
         # Display emails
         if result.emails:
-            print(f"\n📧 EMAILS:")
+            print(f"\nEMAILS:")
             for i, email in enumerate(result.emails, 1):
                 print(f"  {i}. {email.email} (confidence: {email.confidence:.0f}%)")
         else:
-            print(f"\n📧 No emails found")
+            print(f"\nNo emails found")
 
         # Display social profiles
         if result.social_profiles:
-            print(f"\n🐦 SOCIAL PROFILES:")
+            print(f"\nSOCIAL PROFILES:")
             for i, profile in enumerate(result.social_profiles, 1):
                 print(
                     f"  {i}. {profile.platform}: @{profile.handle} (confidence: {profile.confidence:.0f}%)"
@@ -112,19 +112,19 @@ async def test_standalone_scraper():
                 if profile.url:
                     print(f"     URL: {profile.url}")
         else:
-            print(f"\n🐦 No social profiles found")
+            print(f"\nNo social profiles found")
 
         # Display websites
         if result.websites:
-            print(f"\n🌐 WEBSITES:")
+            print(f"\nWEBSITES:")
             for i, website in enumerate(result.websites, 1):
                 print(f"  {i}. {website}")
         else:
-            print(f"\n🌐 No websites found")
+            print(f"\nNo websites found")
 
         # Display profile summary from raw data
         if result.raw_data:
-            print(f"\n📋 PROFILE SUMMARY:")
+            print(f"\nPROFILE SUMMARY:")
             raw = result.raw_data
 
             if raw.get("full_name"):
@@ -154,30 +154,30 @@ async def test_standalone_scraper():
                 print(f"    Top skills: {', '.join(skill_names)}")
 
         # Display complete raw data structure
-        print(f"\n🔍 COMPLETE RAW DATA ANALYSIS:")
+        print(f"\nCOMPLETE RAW DATA ANALYSIS:")
         print(f"  Raw data keys: {list(result.raw_data.keys())}")
         print(f"  Total raw data entries: {len(result.raw_data)}")
 
         # Show detailed breakdown of each raw data section
         for key, value in result.raw_data.items():
             if isinstance(value, list):
-                print(f"  📋 {key}: {len(value)} items")
+                print(f"  {key}: {len(value)} items")
                 if value and len(value) > 0:
                     print(
                         f"    Sample: {value[0] if len(str(value[0])) < 100 else str(value[0])[:100] + '...'}"
                     )
             elif isinstance(value, dict):
-                print(f"  📋 {key}: {len(value)} keys")
+                print(f"  {key}: {len(value)} keys")
                 if value:
                     sample_keys = list(value.keys())[:3]
                     print(f"    Keys: {sample_keys}")
             else:
                 print(
-                    f"  📋 {key}: {type(value).__name__} = {str(value)[:100]}{'...' if len(str(value)) > 100 else ''}"
+                    f"  {key}: {type(value).__name__} = {str(value)[:100]}{'...' if len(str(value)) > 100 else ''}"
                 )
 
         # Export complete raw data to JSON
-        print(f"\n📄 EXPORTING COMPLETE RAW DATA TO JSON:")
+        print(f"\nEXPORTING COMPLETE RAW DATA TO JSON:")
         try:
             import json
 
@@ -203,20 +203,20 @@ async def test_standalone_scraper():
             # Save to file
             with open("linkedin_scraper_raw_data.json", "w") as f:
                 json.dump(raw_data_json, f, indent=2, default=str)
-            print(f"  ✅ Raw data exported to: linkedin_scraper_raw_data.json")
+            print(f"  Raw data exported to: linkedin_scraper_raw_data.json")
 
             # Show a sample of the JSON structure
-            print(f"\n📋 JSON STRUCTURE SAMPLE:")
+            print(f"\nJSON STRUCTURE SAMPLE:")
             sample_json = {k: v for k, v in list(raw_data_json.items())[:3]}
             print(json.dumps(sample_json, indent=2, default=str)[:500] + "...")
 
         except Exception as e:
-            print(f"  ❌ Error exporting raw data: {e}")
+            print(f"  Error exporting raw data: {e}")
 
-        print(f"\n✅ Standalone test completed successfully!")
+        print(f"\nStandalone test completed successfully!")
 
     except Exception as e:
-        print(f"❌ Error during standalone test: {e}")
+        print(f"Error during standalone test: {e}")
         import traceback
 
         traceback.print_exc()
@@ -235,7 +235,7 @@ async def test_flow_with_scraper():
     html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
 
     if not Path(html_file).exists():
-        print(f"❌ HTML file not found: {html_file}")
+        print(f"HTML file not found: {html_file}")
         print(
             "Please update the html_file path in this script to point to your LinkedIn HTML file"
         )
@@ -258,7 +258,7 @@ async def test_flow_with_scraper():
     html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
 
     if not Path(html_file).exists():
-        print(f"❌ HTML file not found: {html_file}")
+        print(f"HTML file not found: {html_file}")
         print(
             "Please update the html_file path in this script to point to your LinkedIn HTML file"
         )
@@ -275,7 +275,7 @@ async def test_flow_with_scraper():
     try:
         result = await flow.execute(person)
 
-        print(f"\n📊 FLOW RESULTS:")
+        print(f"\nFLOW RESULTS:")
         print(f"  Execution Time: {result.execution_time:.2f}s")
         print(f"  Overall Confidence: {result.confidence:.1f}%")
         print(f"  Emails Found: {len(result.emails)}")
@@ -284,31 +284,31 @@ async def test_flow_with_scraper():
         print(f"  Source: {result.source}")
 
         if result.error:
-            print(f"  ❌ Error: {result.error}")
+            print(f"  Error: {result.error}")
             return
 
         # Display results
         if result.emails:
-            print(f"\n📧 EMAILS:")
+            print(f"\nEMAILS:")
             for i, email in enumerate(result.emails, 1):
                 print(f"  {i}. {email.email} (confidence: {email.confidence:.0f}%)")
 
         if result.social_profiles:
-            print(f"\n🐦 SOCIAL PROFILES:")
+            print(f"\nSOCIAL PROFILES:")
             for i, profile in enumerate(result.social_profiles, 1):
                 print(
                     f"  {i}. {profile.platform}: @{profile.handle} (confidence: {profile.confidence:.0f}%)"
                 )
 
         if result.websites:
-            print(f"\n🌐 WEBSITES:")
+            print(f"\nWEBSITES:")
             for i, website in enumerate(result.websites, 1):
                 print(f"  {i}. {website}")
 
-        print(f"\n✅ Flow test completed successfully!")
+        print(f"\nFlow test completed successfully!")
 
     except Exception as e:
-        print(f"❌ Error during Flow test: {e}")
+        print(f"Error during Flow test: {e}")
         import traceback
 
         traceback.print_exc()
@@ -330,9 +330,9 @@ async def test_flow_with_validators():
 
         registry.register_validator("email_syntax", EmailSyntaxValidator())
         registry.register_validator("deduplicator", DeduplicatorValidator())
-        print("✅ Using actual validators")
+        print("Using actual validators")
     except ImportError:
-        print("⚠️  Using mock validators (actual validators not available)")
+        print("Using mock validators (actual validators not available)")
 
         # Mock validators for demonstration
         class MockValidator:
@@ -352,7 +352,7 @@ async def test_flow_with_validators():
     html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
 
     if not Path(html_file).exists():
-        print(f"❌ HTML file not found: {html_file}")
+        print(f"HTML file not found: {html_file}")
         print(
             "Please update the html_file path in this script to point to your LinkedIn HTML file"
         )
@@ -376,7 +376,7 @@ async def test_flow_with_validators():
     html_file = "/mnt/c/Users/ABHISHEK/Downloads/(15) Shubham Kumar ｜ LinkedIn (10_15_2025 1：12：00 PM).html"
 
     if not Path(html_file).exists():
-        print(f"❌ HTML file not found: {html_file}")
+        print(f"HTML file not found: {html_file}")
         print(
             "Please update the html_file path in this script to point to your LinkedIn HTML file"
         )
@@ -394,7 +394,7 @@ async def test_flow_with_validators():
     try:
         result = await flow.execute(person)
 
-        print(f"\n📊 VALIDATED RESULTS:")
+        print(f"\nVALIDATED RESULTS:")
         print(f"  Execution Time: {result.execution_time:.2f}s")
         print(f"  Overall Confidence: {result.confidence:.1f}%")
         print(f"  Emails Found: {len(result.emails)}")
@@ -403,13 +403,13 @@ async def test_flow_with_validators():
         print(f"  Source: {result.source}")
 
         if result.error:
-            print(f"  ❌ Error: {result.error}")
+            print(f"  Error: {result.error}")
             return
 
-        print(f"\n✅ Flow with validation test completed successfully!")
+        print(f"\nFlow with validation test completed successfully!")
         # Display profile summary from raw data
         if result.raw_data:
-            print(f"\n📋 PROFILE SUMMARY:")
+            print(f"\nPROFILE SUMMARY:")
             raw = result.raw_data
 
             if raw.get("full_name"):
@@ -439,30 +439,30 @@ async def test_flow_with_validators():
                 print(f"    Top skills: {', '.join(skill_names)}")
 
         # Display complete raw data structure
-        print(f"\n🔍 COMPLETE RAW DATA ANALYSIS:")
+        print(f"\nCOMPLETE RAW DATA ANALYSIS:")
         print(f"  Raw data keys: {list(result.raw_data.keys())}")
         print(f"  Total raw data entries: {len(result.raw_data)}")
 
         # Show detailed breakdown of each raw data section
         for key, value in result.raw_data.items():
             if isinstance(value, list):
-                print(f"  📋 {key}: {len(value)} items")
+                print(f"  {key}: {len(value)} items")
                 if value and len(value) > 0:
                     print(
                         f"    Sample: {value[0] if len(str(value[0])) < 100 else str(value[0])[:100] + '...'}"
                     )
             elif isinstance(value, dict):
-                print(f"  📋 {key}: {len(value)} keys")
+                print(f"  {key}: {len(value)} keys")
                 if value:
                     sample_keys = list(value.keys())[:3]
                     print(f"    Keys: {sample_keys}")
             else:
                 print(
-                    f"  📋 {key}: {type(value).__name__} = {str(value)[:100]}{'...' if len(str(value)) > 100 else ''}"
+                    f"  {key}: {type(value).__name__} = {str(value)[:100]}{'...' if len(str(value)) > 100 else ''}"
                 )
 
         # Export complete raw data to JSON
-        print(f"\n📄 EXPORTING COMPLETE RAW DATA TO JSON:")
+        print(f"\nEXPORTING COMPLETE RAW DATA TO JSON:")
         try:
             import json
 
@@ -488,20 +488,20 @@ async def test_flow_with_validators():
             # Save to file
             with open("linkedin_scraper_raw_data.json", "w") as f:
                 json.dump(raw_data_json, f, indent=2, default=str)
-            print(f"  ✅ Raw data exported to: linkedin_scraper_raw_data.json")
+            print(f"  Raw data exported to: linkedin_scraper_raw_data.json")
 
             # Show a sample of the JSON structure
-            print(f"\n📋 JSON STRUCTURE SAMPLE:")
+            print(f"\nJSON STRUCTURE SAMPLE:")
             sample_json = {k: v for k, v in list(raw_data_json.items())[:3]}
             print(json.dumps(sample_json, indent=2, default=str)[:500] + "...")
 
         except Exception as e:
-            print(f"  ❌ Error exporting raw data: {e}")
+            print(f"  Error exporting raw data: {e}")
 
-        print(f"\n✅ Standalone test completed successfully!")
+        print(f"\nStandalone test completed successfully!")
 
     except Exception as e:
-        print(f"❌ Error during standalone test: {e}")
+        print(f"Error during standalone test: {e}")
         import traceback
 
         traceback.print_exc()
@@ -525,7 +525,7 @@ async def main():
     print("All tests completed!")
     print("=" * 60)
 
-    print("\n💡 Next Steps:")
+    print("\nNext Steps:")
     print("1. Update the html_file path in this script to your actual file")
     print("2. Run: python examples/test_linkedin_html_scraper.py")
     print("3. Use the scraper in your own flows:")

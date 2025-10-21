@@ -16,6 +16,7 @@ from core.models import Person
 from core.flow.flow import Flow
 from core.registry import registry
 from core.validators.social_profile_validator import ContextualLLMValidator
+from storage.database import Database
 
 # Configure logging
 # logging.basicConfig(
@@ -85,8 +86,13 @@ Now analyze the provided search results and generate your JSON response.
 
 async def main():
     print("=" * 60)
-    print("🚀 Optimized Social Media Profile Retrieval Flow")
+    print("Optimized Social Media Profile Retrieval Flow")
     print("=" * 60)
+
+    # Initialize database (using single shared database)
+    db = Database("enrichment.db")
+    await db.init()
+    print("Database initialized: enrichment.db\n")
 
     # 1. Register the validator, passing our optimized prompt template to it
     custom_validator = ContextualLLMValidator(prompt_template=OPTIMIZED_PROMPT)
@@ -94,11 +100,19 @@ async def main():
     logging.info("Registered validator with an optimized prompt template.")
 
     # 2. Define the target person
+    # person = Person(
+    #     linkedin_url="",
+    #     name="Kushal lodha",
+    #     # company="KAGR",
+    #     # title="Application Developer",
+    #     # location="Bengaluru, Karnataka, India",
+    # )
+
     person = Person(
         linkedin_url="",
-        name="Urvashi ",
-        company="Cabal",
-        title="Software engineer",
+        name="Ayush Singh",
+        company="second brain labs",
+        # title="Software engineer",
         location="India",
     )
     # person = Person(
@@ -108,21 +122,22 @@ async def main():
     #     title="Application Developer",
     #     location="Bengaluru, Karnataka, India",
     # )
-    logging.info(f"Target Person: {person.name} at {person.company}")
+
+    logging.info(f"Target Person: {person.name} at {person.company} {person.location}")
 
     # 3. Define the Flow
     flow = (
         Flow(name="optimized_snippet_validation")
         .search_with(
             "google",
-            query_template='"{name}" "{company}"  x.com ',
+            query_template='"{name}" "{company}" "{title}" x.com ',
             max_results=8,
         )
-        # .search_with(
-        #     "google",
-        #     query_template='"{name}" "{company}"  instagram  ',
-        #     max_results=8,
-        # )
+        .search_with(
+            "google",
+            query_template='"{name}" "{company}" "{title}" instagram ',
+            max_results=8,
+        )
         .validate_with(["custom_llm_validator"])  # Use our optimized validator
     )
     logging.info("Flow defined to use the optimized LLM validator.")
@@ -135,11 +150,11 @@ async def main():
 
     # 5. Display the results
     print("=" * 60)
-    print("✅ Optimized Flow Complete: High-Quality Social Profiles Found")
+    print("Optimized Flow Complete: High-Quality Social Profiles Found")
     print("=" * 60)
 
     # Display all retrieved URLs from search results
-    print("\n🔍 ALL RETRIEVED URLs FROM SEARCH:")
+    print("\nALL RETRIEVED URLs FROM SEARCH:")
     print("-" * 40)
 
     # Get search results from the flow execution
@@ -167,10 +182,10 @@ async def main():
     else:
         print("  No search results available in raw_data")
 
-    print(f"\n📊 Total URLs Retrieved: {total_urls}")
+    print(f"\nTotal URLs Retrieved: {total_urls}")
 
     print("\n" + "=" * 60)
-    print("🎯 VALIDATED SOCIAL MEDIA PROFILES:")
+    print("VALIDATED SOCIAL MEDIA PROFILES:")
     print("=" * 60)
 
     if result.social_profiles:
@@ -183,10 +198,118 @@ async def main():
             print(f"    Reasoning:  {profile.metadata.get('llm_reasoning')}")
             print(f"    Snippet:    '{profile.metadata.get('snippet', 'N/A').strip()}'")
 
-        print(f"\n📊 Total Validated Profiles: {len(result.social_profiles)}")
+        print(f"\nTotal Validated Profiles: {len(result.social_profiles)}")
     else:
-        print("ℹ️ No social media profiles could be confidently matched by the LLM.")
-        print(f"\n📊 Total Validated Profiles: 0")
+        print("No social media profiles could be confidently matched by the LLM.")
+        print(f"\nTotal Validated Profiles: 0")
+
+    # Export search results and validated profiles to JSON
+    print("\n" + "=" * 60)
+    print("EXPORTING SEARCH RESULTS TO JSON:")
+    print("=" * 60)
+    try:
+        import json
+        import re
+        from pathlib import Path
+        
+        # Create json_data directory if it doesn't exist
+        json_dir = Path("json_data")
+        json_dir.mkdir(exist_ok=True)
+        
+        # Clean name and company for filename
+        clean_name = re.sub(r'[^\w\s-]', '', person.name).strip().replace(' ', '_')
+        clean_company = re.sub(r'[^\w\s-]', '', person.company or 'unknown').strip().replace(' ', '_')
+        filename = json_dir / f"{clean_name}_{clean_company}_search_results.json"
+        
+        # Prepare export data
+        export_data = {
+            "person": {
+                "name": person.name,
+                "company": person.company,
+                "title": person.title,
+                "location": person.location,
+                "linkedin_url": person.linkedin_url,
+            },
+            "search_metadata": {
+                "total_urls_retrieved": total_urls,
+                "total_validated_profiles": len(result.social_profiles),
+                "execution_time": result.execution_time,
+                "confidence": result.confidence,
+            },
+            "all_search_results": search_results_with_snippets or search_results,
+            "validated_profiles": [
+                {
+                    "platform": profile.platform,
+                    "handle": profile.handle,
+                    "url": profile.url,
+                    "confidence": profile.confidence,
+                    "reasoning": profile.metadata.get('llm_reasoning'),
+                    "snippet": profile.metadata.get('snippet', 'N/A'),
+                }
+                for profile in result.social_profiles
+            ],
+            "raw_data": result.raw_data,
+        }
+        
+        # Save to file
+        with open(filename, "w") as f:
+            json.dump(export_data, f, indent=2, default=str)
+        print(f"  Search results and validated profiles exported to: {filename}")
+        
+    except Exception as e:
+        print(f"  Error exporting data: {e}")
+        import traceback
+        traceback.print_exc()
+
+    # Save to database
+    print("\n" + "=" * 60)
+    print("Saving to database...")
+    try:
+        # Generate a unique person ID based on name and company
+        import hashlib
+
+        # Use LinkedIn URL if available, otherwise name+company
+        if person.linkedin_url:
+            person_id = hashlib.md5(person.linkedin_url.encode()).hexdigest()
+        else:
+            person_id = hashlib.md5(
+                f"{person.name}_{person.company}".encode()
+            ).hexdigest()
+
+        person.id = person_id
+
+        # Upsert person (insert or update)
+        await db.upsert_person(person)
+        print(f"  Person record upserted: {person.name or 'N/A'}")
+
+        # Save enrichment log
+        await db.save_enrichment_log(
+            person_id=person_id,
+            provider_name="google_search_llm_validator",
+            result=result,
+        )
+        print(f"  Enrichment log saved")
+
+        # Save enriched data (with upsert logic for duplicates)
+        from core.models import AggregatedResult
+
+        aggregated = AggregatedResult(
+            person=person,
+            emails=result.emails,
+            social_profiles=result.social_profiles,
+            websites=result.websites,
+        )
+        await db.save_aggregated_result(aggregated)
+
+        print(f"  Data saved to database: enrichment.db")
+        print(f"  Person ID: {person_id}")
+        print(f"  Social profiles: {len(result.social_profiles)}")
+
+    except Exception as e:
+        print(f"Error saving to database: {e}")
+        import traceback
+
+        traceback.print_exc()
 
     print("\n" + "=" * 60)
 

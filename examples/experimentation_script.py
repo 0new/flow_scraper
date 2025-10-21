@@ -48,7 +48,7 @@ async def experiment_with_components():
 
 async def register_components():
     """Register all available components"""
-    print("\n📝 REGISTERING COMPONENTS")
+    print("\nREGISTERING COMPONENTS")
     print("-" * 30)
 
     # Register generators
@@ -80,14 +80,14 @@ async def register_components():
     # registry.register_scraper("apollo", ApolloScraper())
     # registry.register_scraper("apify_linkedin", ApifyLinkedInScraper())
 
-    print(f"✅ Registered {len(registry.list_generators())} generators")
-    print(f"✅ Registered {len(registry.list_validators())} validators")
-    print(f"✅ Registered {len(registry.list_scrapers())} scrapers")
+    print(f"Registered {len(registry.list_generators())} generators")
+    print(f"Registered {len(registry.list_validators())} validators")
+    print(f"Registered {len(registry.list_scrapers())} scrapers")
 
 
 async def test_generators(person: Person):
     """Test individual generators"""
-    print(f"\n🔧 TESTING GENERATORS")
+    print(f"\nTESTING GENERATORS")
     print("-" * 30)
 
     for generator_name in registry.list_generators():
@@ -120,12 +120,12 @@ async def test_generators(person: Person):
                     print(f"    {key}: {value}")
 
         except Exception as e:
-            print(f"  ❌ Error: {e}")
+            print(f"  Error: {e}")
 
 
 async def test_scrapers(person: Person):
     """Test individual scrapers"""
-    print(f"\n🔍 TESTING SCRAPERS")
+    print(f"\nTESTING SCRAPERS")
     print("-" * 30)
 
     for scraper_name in registry.list_scrapers():
@@ -148,15 +148,15 @@ async def test_scrapers(person: Person):
                         f"    Sample social: {result.social_profiles[0].platform}: @{result.social_profiles[0].handle}"
                     )
             else:
-                print(f"  ⚠️  Cannot handle this person")
+                print(f"  Cannot handle this person")
 
         except Exception as e:
-            print(f"  ❌ Error: {e}")
+            print(f"  Error: {e}")
 
 
 async def test_validators(person: Person):
     """Test individual validators"""
-    print(f"\n✅ TESTING VALIDATORS")
+    print(f"\nTESTING VALIDATORS")
     print("-" * 30)
 
     # Create a sample result to validate
@@ -204,15 +204,15 @@ async def test_validators(person: Person):
                         f"    Social profiles filtered: {len(sample_result.social_profiles) - len(validated_result.social_profiles)}"
                     )
             else:
-                print(f"  ⚠️  Cannot validate this result")
+                print(f"  Cannot validate this result")
 
         except Exception as e:
-            print(f"  ❌ Error: {e}")
+            print(f"  Error: {e}")
 
 
 async def test_flow_orchestration(person: Person):
     """Test Flow orchestration"""
-    print(f"\n🔄 TESTING FLOW ORCHESTRATION")
+    print(f"\nTESTING FLOW ORCHESTRATION")
     print("-" * 30)
 
     # Create a custom flow
@@ -237,12 +237,12 @@ async def test_flow_orchestration(person: Person):
         print(f"  Execution time: {result.execution_time:.2f}s")
 
     except Exception as e:
-        print(f"❌ Flow execution error: {e}")
+        print(f"Flow execution error: {e}")
 
 
 async def test_manual_short_circuiting(person: Person):
     """Test manual short-circuiting logic"""
-    print(f"\n⚡ TESTING MANUAL SHORT-CIRCUITING")
+    print(f"\nTESTING MANUAL SHORT-CIRCUITING")
     print("-" * 30)
 
     # Simulate running multiple scrapers with short-circuiting
@@ -272,23 +272,23 @@ async def test_manual_short_circuiting(person: Person):
             if result.confidence > best_confidence:
                 best_result = result
                 best_confidence = result.confidence
-                print(f"    ✅ New best result!")
+                print(f"    New best result!")
 
             # Short-circuit if we reach threshold
             if result.confidence >= confidence_threshold:
-                print(f"    🎯 Reached confidence threshold! Stopping here.")
+                print(f"    Reached confidence threshold! Stopping here.")
                 break
 
         except Exception as e:
-            print(f"    ❌ Error: {e}")
+            print(f"    Error: {e}")
 
     if best_result:
-        print(f"\n🏆 Best result: {best_result.source}")
+        print(f"\nBest result: {best_result.source}")
         print(f"   Confidence: {best_result.confidence:.1f}%")
         print(f"   Emails: {len(best_result.emails)}")
         print(f"   Social Profiles: {len(best_result.social_profiles)}")
     else:
-        print(f"\n❌ No successful results found")
+        print(f"\nNo successful results found")
 
 
 if __name__ == "__main__":

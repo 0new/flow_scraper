@@ -14,7 +14,7 @@ load_dotenv()
 
 async def working_chained_flow():
     """Working chained flow using real search results"""
-    print("🔗 Working Chained Search + Validation Flow")
+    print("Working Chained Search + Validation Flow")
     print("=" * 60)
 
     # Step 1: Initialize components
@@ -44,7 +44,7 @@ async def working_chained_flow():
         print(f"   Error in Google search: {e}")
 
     # Display first few URLs
-    print(f"\n   📄 URLs found:")
+    print(f"\n   URLs found:")
     for i, url in enumerate(urls[:10], 1):
         print(f"   {i}. {url}")
 
@@ -62,7 +62,7 @@ async def working_chained_flow():
         print(f"     • {url}")
 
     if not social_urls:
-        print("   ❌ No social media URLs found")
+        print("   No social media URLs found")
         return
 
     # Step 4: Validate with RegexSocialValidator
@@ -78,9 +78,9 @@ async def working_chained_flow():
         validation_result = regex_validator.validate(url)
 
         if validation_result.is_valid:
-            print(f"   ✅ Platform: {validation_result.platform}")
-            print(f"   ✅ Handle: {validation_result.handle}")
-            print(f"   ✅ Confidence: {validation_result.confidence:.1f}%")
+            print(f"   Platform: {validation_result.platform}")
+            print(f"   Handle: {validation_result.handle}")
+            print(f"   Confidence: {validation_result.confidence:.1f}%")
 
             # Create SocialProfileResult
             social_profile = SocialProfileResult(
@@ -99,7 +99,7 @@ async def working_chained_flow():
 
         else:
             print(
-                f"   ❌ Invalid: {validation_result.metadata.get('error', 'Unknown error')}"
+                f"   Invalid: {validation_result.metadata.get('error', 'Unknown error')}"
             )
 
     # Step 5: Create final enriched result
@@ -123,13 +123,13 @@ async def working_chained_flow():
     print(f"\n6. Final Results Summary")
     print("=" * 60)
 
-    print(f"📊 Search Statistics:")
+    print(f"Search Statistics:")
     print(f"   • Total URLs found: {len(urls)}")
     print(f"   • Social media URLs: {len(social_urls)}")
     print(f"   • Valid profiles: {len(validated_profiles)}")
 
     if validated_profiles:
-        print(f"\n✅ Validated Social Media Profiles:")
+        print(f"\nValidated Social Media Profiles:")
         for i, profile in enumerate(validated_profiles, 1):
             print(f"\n   Profile {i}:")
             print(f"     Platform: {profile.platform}")
@@ -138,14 +138,14 @@ async def working_chained_flow():
             print(f"     Confidence: {profile.confidence:.1f}%")
             print(f"     Source: {profile.source}")
 
-    print(f"\n🎯 Chained Flow Benefits:")
+    print(f"\nChained Flow Benefits:")
     print(f"   • Automated search and validation pipeline")
     print(f"   • Structured validation results")
     print(f"   • Ready for further processing or storage")
     print(f"   • Clean separation of concerns")
     print(f"   • High confidence social media profile extraction")
 
-    print(f"\n✅ Chained flow completed successfully!")
+    print(f"\nChained flow completed successfully!")
 
     return final_result
 

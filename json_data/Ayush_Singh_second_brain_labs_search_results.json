@@ -1,0 +1,116 @@
+{
+  "person": {
+    "name": "Ayush Singh",
+    "company": "second brain labs",
+    "title": null,
+    "location": "India",
+    "linkedin_url": ""
+  },
+  "search_metadata": {
+    "total_urls_retrieved": 8,
+    "total_validated_profiles": 1,
+    "execution_time": 0.0,
+    "confidence": 0.0
+  },
+  "all_search_results": [
+    {
+      "url": "https://x.com/Analyticsindiam/status/1887140221671604640",
+      "snippet": "Feb 5, 2025 ... At #MLDS2025, Ayush Singh, Co-Founder at Second Brain Labs, YouTuber & Developer Influencer, explored a bold prediction\u2014by 2030,\u00a0..."
+    },
+    {
+      "url": "https://x.com/hashtag/mlds2025?src=hashtag_click",
+      "snippet": "Feb 9, 2025 ... At #MLDS2025, Ayush Singh, Co-Founder at Second Brain Labs, YouTuber & Developer Influencer, explored a bold prediction\u2014by 2030, traditional\u00a0..."
+    },
+    {
+      "url": "https://www.instagram.com/reel/C9pwaK6J8q5/?hl=ar",
+      "snippet": "Jul 20, 2024 ... - The real truth behind starting his startup - Second Brain Labs - and much more... If you're serious about learning about Ayush Singh\u00a0..."
+    },
+    {
+      "url": "https://www.instagram.com/p/C6Y3fWwBQpM/?__d=11",
+      "snippet": "Apr 30, 2024 ... Photo by Ayush Singh on April 30, 2024. 382 likes \u00b7 ai.ayush_singh ... Second Brain Labs does our own sales. What could be the best\u00a0..."
+    },
+    {
+      "url": "https://www.instagram.com/p/C8JoIZxMh2l/",
+      "snippet": "Jun 13, 2024 ... ... ayush-singh Get Featured: www.youthstory.in Follow d2d-YouthStory for More Inspiring Stories. Ayush Singh Shubham Kumar Second Brain Labs\u00a0..."
+    },
+    {
+      "url": "https://www.instagram.com/ai.ayush_singh/",
+      "snippet": "Ayush Singh (@ai.ayush_singh) \u2022 Instagram photos and videos. Instagram ... Yes\u00a0..."
+    },
+    {
+      "url": "https://www.instagram.com/ai.ayush_singh/?api=20%2Bdemo%2Bslot%E3%80%90GB999.bet%E3%80%91.wqpa&hl=zh-cn",
+      "snippet": "Mar 11, 2025 ... ... Yes, we've never sat in a sales meeting because Second Brain Labs does our own sales. What could be the best\u00a0..."
+    },
+    {
+      "url": "https://www.instagram.com/reel/C1fLpg0hofN/",
+      "snippet": "Dec 30, 2023 ... - The real truth behind starting his startup - Second Brain Labs - and much more... If you're serious about learning about Ayush Singh\u00a0..."
+    }
+  ],
+  "validated_profiles": [
+    {
+      "platform": "instagram",
+      "handle": "ai.ayush_singh",
+      "url": "https://www.instagram.com/ai.ayush_singh/",
+      "confidence": 95.0,
+      "reasoning": "The Instagram profile `ai.ayush_singh` is a strong match. The snippets from other URLs (4 and 7) explicitly mention Ayush Singh and Second Brain Labs in connection with this handle. The name is an exact match, and the company is mentioned in relation to the account.",
+      "snippet": "Ayush Singh (@ai.ayush_singh) \u2022 Instagram photos and videos. Instagram ... Yes\u00a0..."
+    }
+  ],
+  "raw_data": {
+    "person": "Person(linkedin_url='', name='Ayush Singh', company='second brain labs', title=None, location='India', emails=[], social_profiles=[{'platform': 'instagram', 'handle': 'ai.ayush_singh', 'url': 'https://www.instagram.com/ai.ayush_singh/'}], websites=[], id=None, status=<ProcessingStatus.PENDING: 'pending'>, created_at=datetime.datetime(2025, 10, 21, 9, 12, 21, 936359), updated_at=datetime.datetime(2025, 10, 21, 9, 12, 21, 936368))",
+    "search_results": [
+      "https://x.com/Analyticsindiam/status/1887140221671604640",
+      "https://x.com/hashtag/mlds2025?src=hashtag_click",
+      "https://www.instagram.com/reel/C9pwaK6J8q5/?hl=ar",
+      "https://www.instagram.com/p/C6Y3fWwBQpM/?__d=11",
+      "https://www.instagram.com/p/C8JoIZxMh2l/",
+      "https://www.instagram.com/ai.ayush_singh/",
+      "https://www.instagram.com/ai.ayush_singh/?api=20%2Bdemo%2Bslot%E3%80%90GB999.bet%E3%80%91.wqpa&hl=zh-cn",
+      "https://www.instagram.com/reel/C1fLpg0hofN/"
+    ],
+    "urls": [
+      "https://x.com/Analyticsindiam/status/1887140221671604640",
+      "https://x.com/hashtag/mlds2025?src=hashtag_click",
+      "https://www.instagram.com/reel/C9pwaK6J8q5/?hl=ar",
+      "https://www.instagram.com/p/C6Y3fWwBQpM/?__d=11",
+      "https://www.instagram.com/p/C8JoIZxMh2l/",
+      "https://www.instagram.com/ai.ayush_singh/",
+      "https://www.instagram.com/ai.ayush_singh/?api=20%2Bdemo%2Bslot%E3%80%90GB999.bet%E3%80%91.wqpa&hl=zh-cn",
+      "https://www.instagram.com/reel/C1fLpg0hofN/"
+    ],
+    "search_results_with_snippets": [
+      {
+        "url": "https://x.com/Analyticsindiam/status/1887140221671604640",
+        "snippet": "Feb 5, 2025 ... At #MLDS2025, Ayush Singh, Co-Founder at Second Brain Labs, YouTuber & Developer Influencer, explored a bold prediction\u2014by 2030,\u00a0..."
+      },
+      {
+        "url": "https://x.com/hashtag/mlds2025?src=hashtag_click",
+        "snippet": "Feb 9, 2025 ... At #MLDS2025, Ayush Singh, Co-Founder at Second Brain Labs, YouTuber & Developer Influencer, explored a bold prediction\u2014by 2030, traditional\u00a0..."
+      },
+      {
+        "url": "https://www.instagram.com/reel/C9pwaK6J8q5/?hl=ar",
+        "snippet": "Jul 20, 2024 ... - The real truth behind starting his startup - Second Brain Labs - and much more... If you're serious about learning about Ayush Singh\u00a0..."
+      },
+      {
+        "url": "https://www.instagram.com/p/C6Y3fWwBQpM/?__d=11",
+        "snippet": "Apr 30, 2024 ... Photo by Ayush Singh on April 30, 2024. 382 likes \u00b7 ai.ayush_singh ... Second Brain Labs does our own sales. What could be the best\u00a0..."
+      },
+      {
+        "url": "https://www.instagram.com/p/C8JoIZxMh2l/",
+        "snippet": "Jun 13, 2024 ... ... ayush-singh Get Featured: www.youthstory.in Follow d2d-YouthStory for More Inspiring Stories. Ayush Singh Shubham Kumar Second Brain Labs\u00a0..."
+      },
+      {
+        "url": "https://www.instagram.com/ai.ayush_singh/",
+        "snippet": "Ayush Singh (@ai.ayush_singh) \u2022 Instagram photos and videos. Instagram ... Yes\u00a0..."
+      },
+      {
+        "url": "https://www.instagram.com/ai.ayush_singh/?api=20%2Bdemo%2Bslot%E3%80%90GB999.bet%E3%80%91.wqpa&hl=zh-cn",
+        "snippet": "Mar 11, 2025 ... ... Yes, we've never sat in a sales meeting because Second Brain Labs does our own sales. What could be the best\u00a0..."
+      },
+      {
+        "url": "https://www.instagram.com/reel/C1fLpg0hofN/",
+        "snippet": "Dec 30, 2023 ... - The real truth behind starting his startup - Second Brain Labs - and much more... If you're serious about learning about Ayush Singh\u00a0..."
+      }
+    ]
+  }
+}

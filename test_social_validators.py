@@ -17,7 +17,7 @@ load_dotenv()
 
 async def main():
     """Main test function"""
-    print("🔍 Testing Social Profile Validators")
+    print("Testing Social Profile Validators")
     print("=" * 50)
     
     # Initialize Google Searcher
@@ -62,7 +62,7 @@ async def main():
     print()
     
     if not social_urls:
-        print("❌ No social media URLs found to test")
+        print("No social media URLs found to test")
         return
     
     # Test Regex Validator
@@ -75,11 +75,11 @@ async def main():
         result = regex_validator.validate(url)
         
         if result.is_valid:
-            print(f"   ✅ Platform: {result.platform}")
-            print(f"   ✅ Handle: {result.handle}")
-            print(f"   ✅ Confidence: {result.confidence:.1f}%")
+            print(f"   Platform: {result.platform}")
+            print(f"   Handle: {result.handle}")
+            print(f"   Confidence: {result.confidence:.1f}%")
         else:
-            print(f"   ❌ Invalid: {result.metadata.get('error', 'Unknown error')}")
+            print(f"   Invalid: {result.metadata.get('error', 'Unknown error')}")
         print()
     
     # Test LLM Validator
@@ -89,7 +89,7 @@ async def main():
     # Check for API key
     api_key = os.getenv("GOOGLE_AI_API_KEY")
     if not api_key:
-        print("❌ GOOGLE_AI_API_KEY not found. Skipping LLM validation.")
+        print("GOOGLE_AI_API_KEY not found. Skipping LLM validation.")
         print("   Set the environment variable to test LLM validator.")
         return
     
@@ -124,14 +124,14 @@ Format: VALID/INVALID | Confidence: X% | Reasoning: [your analysis]"""
                 print(f"   Confidence: {result.confidence:.1f}%")
                 
             except Exception as e:
-                print(f"   ❌ Error: {e}")
+                print(f"   Error: {e}")
             
             print()
             
     except Exception as e:
-        print(f"❌ Error initializing LLM validator: {e}")
+        print(f"Error initializing LLM validator: {e}")
     
-    print("✅ Test completed!")
+    print("Test completed!")
 
 
 if __name__ == "__main__":

@@ -137,8 +137,10 @@ class LinkedInHTMLScraper(BaseScraper):
         if result_regex.success and result_regex.extracted_content:
             try:
                 email_matches = json.loads(result_regex.extracted_content)
-                unique_emails = {match["value"] for match in email_matches}
-                results["emails"] = list(unique_emails)
+                # Clean emails by stripping trailing punctuation
+                unique_emails = {self._clean_email(match["value"]) for match in email_matches}
+                # Remove any empty strings that may result from cleaning
+                results["emails"] = [email for email in unique_emails if email]
             except (json.JSONDecodeError, KeyError):
                 pass
         
@@ -416,7 +418,7 @@ class LinkedInHTMLScraper(BaseScraper):
             for section in data["contact_info_sections"]:
                 link = section.get("link", "")
                 if "mailto:" in link:
-                    contact_info["email"] = link.replace("mailto:", "").strip()
+                    contact_info["email"] = self._clean_email(link.replace("mailto:", ""))
                 elif "tel:" in link:
                     contact_info["phone"] = link.replace("tel:", "").strip()
                 elif link and ("http" in link):
@@ -472,6 +474,16 @@ class LinkedInHTMLScraper(BaseScraper):
             return ""
         text = re.sub(r"\s+", " ", text)
         return text.strip()
+    
+    def _clean_email(self, email: str) -> str:
+        """Clean email by removing trailing punctuation and whitespace."""
+        if not email:
+            return ""
+        # Strip whitespace
+        email = email.strip()
+        # Remove common trailing punctuation (., ,, ;, :, !, ?, etc.)
+        email = re.sub(r'[.,;:!?]+$', '', email)
+        return email.strip()
     
     def _convert_to_enrichment_result(self, profile_data: Dict) -> EnrichmentResult:
         """Convert profile data to EnrichmentResult format."""
