@@ -11,6 +11,7 @@ from .searchers import (
     SerpAPISearcher,
     MultiSearcher,
 )
+from .google_custom_searcher import GoogleCustomSearcher
 from .flow import Flow
 from .registry import FlowRegistry
 
@@ -20,6 +21,7 @@ __all__ = [
     "BingSearcher",
     "SerpAPISearcher",
     "MultiSearcher",
+    "GoogleCustomSearcher",
     "Flow",
     "FlowRegistry",
 ]

@@ -6,6 +6,7 @@ from core.models import Person
 from core.flow.flow import Flow
 from core.registry import registry
 from core.validators.social_profile_validator import ContextualLLMValidator
+from core.flow.google_custom_searcher import GoogleCustomSearcher
 from storage.database import Database
 
 load_dotenv()
@@ -108,6 +109,10 @@ async def main():
     # 1. Register the validator, passing our optimized prompt template to it
     custom_validator = ContextualLLMValidator(prompt_template=OPTIMIZED_PROMPT)
     registry.register_validator("custom_llm_validator", custom_validator)
+    
+    # Create searcher instance to pass directly to flow
+    custom_google_searcher = GoogleCustomSearcher()
+    registry.register_searcher("custom_google_searcher", custom_google_searcher)
     logging.info("Registered validator with an optimized prompt template.")
 
     # 2. Define the target person
@@ -118,15 +123,15 @@ async def main():
     flow = (
         Flow(name="optimized_snippet_validation")
         .search_with(
-            "google",
-            query_template='"{name}" "{company}" "{title}" x.com ',
+            custom_google_searcher,  # Pass the instance instead of string name
+            query_template='"{name}" "{company}" "{title}" x OR instagram',
             max_results=8,
         )
-        .search_with(
-            "google",
-            query_template='"{name}" "{company}" "{title}" instagram ',
-            max_results=8,
-        )
+        # .search_with(
+        #     "google",
+        #     query_template='"{name}" "{company}" "{title}" instagram ',
+        #     max_results=8,
+        # )
         .validate_with(["custom_llm_validator"])  # Use our optimized validator
     )
     logging.info("Flow defined to use the optimized LLM validator.")
