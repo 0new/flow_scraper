@@ -1,0 +1,142 @@
+[
+  {
+    "name": "SNID",
+    "value": "ABablnfxKmlWOBVmHcBpvzIslY2CzFRQaW6W3dx2P7KiUPbdbkg3wGFAyfGSbPTFcfXiNZt3fRlFWZow0d4RljgX-avF_bHqUQ",
+    "domain": ".google.com",
+    "path": "/verify",
+    "expires": 1776927210.754279,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "Lax"
+  },
+  {
+    "name": "SAPISID",
+    "value": "YoZi1QtDqtU8CCd4/AioQRhzEvrlIdRnch",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1776427914.244991,
+    "httpOnly": false,
+    "secure": true,
+    "sameSite": "Lax"
+  },
+  {
+    "name": "__Secure-3PAPISID",
+    "value": "YoZi1QtDqtU8CCd4/AioQRhzEvrlIdRnch",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1776427914.245102,
+    "httpOnly": false,
+    "secure": true,
+    "sameSite": "None"
+  },
+  {
+    "name": "AEC",
+    "value": "AaJma5tp7ZC5L_SrMuxY_1jtA_pDQkfL6nZxE7XnVKOlJyHw_qAG8ClAZg",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1771755932.813905,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "Lax"
+  },
+  {
+    "name": "__Secure-1PAPISID",
+    "value": "YoZi1QtDqtU8CCd4/AioQRhzEvrlIdRnch",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1776427914.245047,
+    "httpOnly": false,
+    "secure": true,
+    "sameSite": "Lax"
+  },
+  {
+    "name": "__Secure-3PSID",
+    "value": "g.a0002gjVnv2uxWzIRlK4G5KUU4gNn-DBP1z85sMZt1mu2m1FnZItD58KCw5eWNFIrk4bydYxKgACgYKAV8SARUSFQHGX2MiLnEY7Rv3T_WK99IqJSjKkxoVAUF8yKoBQTU9lu8n1NZZX9YdjAX50076",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1776427914.245804,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "None"
+  },
+  {
+    "name": "__Secure-1PSID",
+    "value": "g.a0002gjVnv2uxWzIRlK4G5KUU4gNn-DBP1z85sMZt1mu2m1FnZItHW0VLJfKyflZ46NOAxnyYgACgYKAVsSARUSFQHGX2MiwiwxljeLR-uvZATsIxBzYBoVAUF8yKqEVzYRf2na6x9fpJAxGnPb0076",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1776427914.24575,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "Lax"
+  },
+  {
+    "name": "SSID",
+    "value": "AaMHTs8mmXHYuQhul",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1776427914.244868,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "Lax"
+  },
+  {
+    "name": "NID",
+    "value": "525=S0UUztwS2Bc-FD9w47b2nDtM4-yliu1yRrjTVo5nboi14ggJf6Jp_5IP-8HLEZeoZArAzydyUwAZ-lIg6BYsUh97u4vPAtgSdYc2RHOg2wtbfevWhW8NQW4ekcIF8kVFCpfpHIKqoXgHvBe9M9WWBLlGaWw0u_wyD43T3rtwEENU0etQG8C25wa3TXuC3Hf1Rpo2vOnBPQHk4ChR8MG1Tt8nLQBHLzpV4p10B9RYBaqVdgKC4pNZ-JD9HNJcLKS-sl9GNWsoFtPdxhg2t3IO3SL4stMQ82FO9VKRznPvZSo8RWlZN7cZ2nrVz9faqA4B-5djAbEpYK8niRIXlixAgIXWzktj--wlZb3o4nvkXxKTB2EqdXtB2dQNq9X9DVU5bYclRAt370PGeXaGS-UjTXjYGfMc4T77Qezjbp0fLxiatvQlZn_IQoBnXh_QN9_w6g6NZcjUhrfbbWNlICChbxt8u5uaAqOAB1HsCK0oMKdqeDvapGVmFKLybPPugcp6UEdz1bBYtKQRmCji0vcKdXL1nX6_pBUheJX4apLbB-w-lfq0XhtjdcdbgLnJoGI2_19XVDNE6GwBiJLFTjDY6zrIx1uvkVfvB7JQYrg6nKxfkfyqdy8pWMHaz8uj9xYyIzcu14cCoKpvFOvftwgiEkSX8v0e6GQiCftXI6b5_oyXMUEx4QDQQm3JjC2-NjoPDPiM83yRlv0gyxN-m2qknMLYENWbkLUXqaFjsFV5xx4P49gLry17OltsWg5MNduarDAYEYuXlTqnXagp-HuqJx2V9oWNP9kD4rsPPqeonEE6-U-QeuYHBq8Ksc1MYxhxVUSMXjbG8yXbBbyHB17HHri6lgLW1HQYHOhJiuzMSqyOSiZ2IbYgopeQjWXMis-2E4loaoilTh-OVjmIlx3iL9B0C_9HweZwFS26LLDlANpyD3cCIn9x-6GPMxEC0sRa_HCKRG29eyMtESNpQ4OkLyMOVYVUthyWrnpZAKu_lcXC4_wTHXXNy9C7mFltCIO9x51yVt5IJMLt5bRz-NswYRvuR-oyCk8Vc7kf0v2sk2s",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1776927211.279866,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "None"
+  },
+  {
+    "name": "__Secure-1PSIDTS",
+    "value": "sidts-CjEBmkD5S5mQNpt3nsB5BAJqIDmyi8O0GNKIG-0l4Nf8gKWnWyjCm7aShbVNa07Ix6q4EAA",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1792652058.294014,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "Lax"
+  },
+  {
+    "name": "__Secure-3PSIDTS",
+    "value": "sidts-CjEBmkD5S5mQNpt3nsB5BAJqIDmyi8O0GNKIG-0l4Nf8gKWnWyjCm7aShbVNa07Ix6q4EAA",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1792652058.294179,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "None"
+  },
+  {
+    "name": "__Secure-1PSIDCC",
+    "value": "AKEyXzWBqXHZAEWjRKI1QGqfVfoF24GqXyo444gGGRIH8BUgaSapaWodJ-TAIUEBzWiwd1QN81lg",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1792652061.076613,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "Lax"
+  },
+  {
+    "name": "__Secure-3PSIDCC",
+    "value": "AKEyXzUt94iBAbBeycxpffTXObQdWiudqpsMWUJAO5-JY4hhLF_1669Kp7DtdvLgonGalD9tEGni",
+    "domain": ".google.com",
+    "path": "/",
+    "expires": 1792652061.076629,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "None"
+  },
+  {
+    "name": "OTZ",
+    "value": "8313534_72_76_104100_72_446760",
+    "domain": "ogs.google.com",
+    "path": "/",
+    "expires": 1763708061,
+    "httpOnly": false,
+    "secure": true,
+    "sameSite": "Lax"
+  }
+]

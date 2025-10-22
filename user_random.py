@@ -296,7 +296,7 @@ class PlaywrightSearchTracker:
                                 "snippet": snippet[:150] if snippet != "N/A" else "N/A",
                             }
                         )
-                                print(f"      Result {len(results)}: {title[:50]}")
+                        print(f"      Result {len(results)}: {title[:50]}")
 
                         # Stop at 10 results
                         if len(results) >= 10:
@@ -319,7 +319,11 @@ class PlaywrightSearchTracker:
 
                             # Find parent link
                             parent = h3.locator("xpath=ancestor::a").first
-                            url = parent.get_attribute("href", timeout=2000) if parent else "N/A"
+                            url = (
+                                parent.get_attribute("href", timeout=2000)
+                                if parent
+                                else "N/A"
+                            )
 
                             if (
                                 url
@@ -335,7 +339,9 @@ class PlaywrightSearchTracker:
                                         "snippet": "N/A",
                                     }
                                 )
-                                print(f"      Fallback result {len(results)}: {title[:50]}")
+                                print(
+                                    f"      Fallback result {len(results)}: {title[:50]}"
+                                )
                         except Exception as fallback_err:
                             continue
                 except Exception as fallback_error:
