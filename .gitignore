@@ -5,3 +5,4 @@ linkedin_scraper_raw_data.json
 json_data
 enrichment.db
 google_cookies.json
+data/google_custom_cookies.json
